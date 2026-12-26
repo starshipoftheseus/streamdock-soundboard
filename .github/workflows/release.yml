@@ -1,0 +1,30 @@
+# Upload a tag like v1.0.1 (the same as __version__ in soundboard/__init__.py) and this makes the release with its zip.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      SOUNDBOARD_NO_DECK: "1"
+      SOUNDBOARD_SILENT: "1"
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -B -m pytest tests -q
+      - run: python -B tools/make_zip.py
+      - run: gh release create "$TAG" "dist/streamdock-soundboard-${TAG#v}.zip" --title "Stream Dock Soundboard ${TAG#v}" --notes-file docs/RELEASE.md
