@@ -1,53 +1,62 @@
 # Packs
 
-A pack is an ordinary zip file with sounds, pictures and layouts, for example all sounds for a game night together
-with the keys that play them.
+A pack is an ordinary zip file containing sounds, images and layouts, for example all the sounds for a game night
+together with the keys that play them.
 
-## Install one
+## Importing a pack
 
-In the editor, drop the zip on the page, or use the menu next to the layout's name: "Import...". On the command line:
+In the editor, drop the zip file onto the page, or choose **Import...** from the menu next to the layout's name. From
+the command line:
 
 ```
 soundboard import-pack "Game night.zip"
 ```
 
-- Sounds go to `sounds/<pack>/`, pictures to `icons/<pack>/`. They never mix with yours, and to remove a pack you
-  delete those two folders.
-- A layout is added next to yours, under a free name. It only goes on the deck when you choose it.
-- Keys that name a speaker you don't have use your default speaker.
-- What can't be used is left out, and you are told what and why.
+When a pack is imported:
 
-**A layout from somebody else can run commands and press keys on your PC once you use it.** The editor and the
-command line list what it does before you do. A pack can't bring plug-ins; those you add to `plugins/` yourself.
+- Sounds are placed in `sounds/<pack>/` and images in `icons/<pack>/`. They are kept separate from your own files; to
+  remove a pack, delete those two folders.
+- Each layout is added alongside your own under an unused name. It is only shown on the deck when you select it.
+- Keys that refer to a speaker you do not have use your default speaker instead.
+- Anything that cannot be used is skipped, and you are told what was skipped and why.
 
-Any zip with sounds (mp3, wav, ogg, flac) or pictures (png, jpg, webp, gif, bmp) works, also one that wasn't made for
-this program. Pictures of about 200 x 200 pixels with a transparent background look best.
+> **Warning:** A layout from someone else can run commands and press keys on your PC once you use it. The editor and
+> the command line list what its keys do before you switch to it. Packs cannot include plug-ins; those must be added
+> to `plugins/` manually.
 
-## Make one
+Any zip containing sounds (MP3, WAV, OGG, FLAC) or images (PNG, JPG, WebP, GIF, BMP) can be imported, including ones
+not made for this program. Images of about 200 x 200 pixels with a transparent background give the best results.
 
-In the editor: the menu next to the layout's name, "Export...", with its sounds and icons. On the command line:
+## Exporting a pack
+
+In the editor, choose **Export...** from the menu next to the layout's name to export it with its sounds and icons.
+From the command line:
 
 ```
 soundboard export-pack "Game night" "Game night.zip"
 ```
 
-It holds the layout and every sound and icon that it uses, except those everybody has already. Speakers are left out:
-keys that name one of yours use the default speaker of whoever installs it.
+The pack contains the layout and every sound and icon it uses, except those included with the program. Speakers are
+not included: keys that refer to one of your speakers use the default speaker of whoever imports the pack.
 
-Before you share it:
+Before sharing a pack:
 
-- **It holds everything on the keys**: typed text, commands, addresses, and passwords in web requests.
-- **Only share sounds and pictures you made or are allowed to share.** Sounds from films, games and records usually
-  belong to somebody.
+- **Check its contents.** It includes everything assigned to the keys: typed text, commands, web addresses, and any
+  passwords in web requests.
+- **Share only sounds and images you created or have permission to share.** Sounds from films, games and recordings
+  are usually protected by copyright.
 
-By hand it is just as easy. Put what you have in a folder and zip it; the zip's name becomes the pack's name:
+## Creating a pack by hand
+
+Place your files in a folder with the structure below and zip it. The zip file's name becomes the pack's name.
 
 ```
 Game night.zip
-  sounds/   bells/big bell.mp3 ...      played as "bells/big bell.mp3" in the layout
-  icons/    dragon.png ...              "icon": "dragon" in the layout
+  sounds/   bells/big bell.mp3 ...      referenced as "bells/big bell.mp3" in the layout
+  icons/    dragon.png ...              referenced as "icon": "dragon" in the layout
   layouts/  Game night.json             optional
-  README.txt, LICENSE                   optional: who made it, and what others may do with it
+  README.txt, LICENSE                   optional: the author, and how others may use the contents
 ```
 
-While it is installed, the names in the layout change to `Game night/bells/big bell.mp3` and `Game night/dragon`.
+Once imported, the names in the layout are prefixed with the pack's name, for example
+`Game night/bells/big bell.mp3` and `Game night/dragon`.
