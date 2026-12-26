@@ -104,3 +104,6 @@ keys and layouts from other people do whatever they say, with your rights.
 Tests never touch a real deck, speaker or keyboard. After changing an action's settings run
 `python tools/make_docs.py` (with the `.venv` Python) to bring [LAYOUTS.md](LAYOUTS.md) up to date; a test checks it.
 `python tools/make_zip.py` packs a release without anything of your own.
+
+To publish a version: change `__version__` in `soundboard/__init__.py`, commit, and upload a tag with the same number
+(`git tag v1.0.1`, then `git push origin v1.0.1`). GitHub then runs the tests, builds the zip and makes the release.
