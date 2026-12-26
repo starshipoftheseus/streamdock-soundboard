@@ -1,0 +1,13 @@
+{
+  "port": 8765,
+  "token": "",
+  "layout": "example",
+  "brightness": 60,
+  "deckOffMinutes": 0,
+  "latencyMs": 500,
+  "idleMinutes": 15,
+  "defaultSpeaker": "Kitchen",
+  "speakers": {
+    "Kitchen": { "volume": 40, "mark": "K" }
+  }
+}

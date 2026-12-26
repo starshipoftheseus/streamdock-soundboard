@@ -1,0 +1,2949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stream Dock Soundboard</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f4f7; --panel: #fff; --raised: #fff; --text: #1b1e24; --dim: #545c68; --line: #dde0e6; --field: #fff; --border: #c3c8d1;
+  --accent: #3552c8; --on-accent: #fff; --soft: #e9edfb; --bad: #ad2118; --bad-soft: #fdeceb; --warn: #7a4d00; --warn-soft: #fff3d6;
+  --good: #1c6b3c; --deck: #25272c; --deck-edge: #3a3d44; --shadow: 0 1px 2px rgba(20,24,40,.07), 0 4px 16px rgba(20,24,40,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131417; --panel: #1b1d21; --raised: #22252a; --text: #e7e9ed; --dim: #a0a7b3; --line: #2f3238; --field: #222529; --border: #474c55;
+    --accent: #93a8ff; --on-accent: #0e1330; --soft: #262c45; --bad: #ff9d93; --bad-soft: #3a201f; --warn: #f4c86a; --warn-soft: #362b14;
+    --good: #7fd6a0; --deck: #0b0c0e; --deck-edge: #33363c; --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; min-width: 780px; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, select, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea { background: var(--field); border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; min-height: 32px; max-width: 100%; }
+textarea { resize: vertical; width: 100%; font-family: Consolas, monospace; font-size: 13px; }
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--accent); }
+input[type=checkbox], input[type=radio] { width: 16px; height: 16px; margin: 0; flex: none; }
+button { cursor: pointer; white-space: nowrap; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.quiet { background: transparent; border-color: transparent; }
+button.quiet:hover:not(:disabled) { background: var(--soft); border-color: transparent; }
+button.danger { color: var(--bad); }
+button.square { width: 32px; padding: 0; display: inline-grid; place-items: center; flex: none; }
+button svg { width: 16px; height: 16px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; font-weight: 600; }
+h1 { font-size: 15px; }
+h2 { font-size: 17px; }
+h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); }
+p { margin: 0; }
+.dim { color: var(--dim); }
+.small { font-size: 12px; }
+.grow { flex: 1; min-width: 0; }
+.row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.wrap { flex-wrap: wrap; }
+.col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+header { display: flex; gap: 8px; align-items: center; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); min-height: 50px; }
+header h1 { margin-right: 6px; }
+#layout { width: 170px; }
+#saved { min-width: 66px; color: var(--dim); font-size: 12px; }
+#saved.bad { color: var(--bad); font-weight: 700; }
+.chip { display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); font-size: 12px; white-space: nowrap; color: var(--dim); }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #3cb371; }
+.chip.warn::before { background: #e0a020; }
+.chip.off::before { background: #999; }
+
+#banners > div { display: flex; gap: 10px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--warn-soft); color: var(--warn); }
+#banners > div.bad { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+#banners button { color: var(--text); font-weight: 400; }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px minmax(0, 1fr) 372px; }
+#side { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
+#work { display: contents; }
+#stage { min-height: 0; overflow: auto; padding: 14px 20px 24px; }
+#inspector { min-height: 0; overflow: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 16px; scroll-margin: 8px; }
+@media (max-width: 1219px) {
+  main { grid-template-columns: 248px minmax(0, 1fr); }
+  #work { display: block; min-height: 0; overflow: auto; }
+  #stage { overflow: visible; padding-bottom: 14px; }
+  #stage > * { max-width: clamp(500px, 82vh, 700px) !important; }
+  #inspector { overflow: visible; border-left: 0; border-top: 1px solid var(--line); background: transparent; }
+  #inspector > * { max-width: 620px; margin-inline: auto; }
+}
+@media (max-width: 899px) { main { grid-template-columns: 216px minmax(0, 1fr); } #stage { padding-inline: 12px; } header h1 { display: none; } }
+
+/* side panel */
+.switch { display: flex; gap: 4px; padding: 10px 10px 0; }
+.switch button { flex: 1; }
+[aria-selected=true] { background: var(--soft) !important; border-color: var(--accent) !important; font-weight: 600; }
+.panel { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.tools { padding: 10px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); }
+.tools input { width: 100%; }
+.list { overflow: auto; flex: 1; padding: 6px 8px 16px; }
+.list h3 { padding: 10px 4px 4px; }
+.item { display: flex; align-items: center; gap: 8px; padding: 3px; border-radius: 8px; }
+.item:hover { background: var(--soft); }
+.item > button.pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; text-align: left; background: none; border-color: transparent; white-space: normal; padding: 3px; }
+.item .name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.item .len { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tile { flex: none; width: 30px; height: 30px; border-radius: 7px; background: #17181c; display: grid; place-items: center; }
+.tile i, .mask { display: block; width: 20px; height: 20px; background: #fff; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.empty-note { padding: 18px 8px; color: var(--dim); text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+#side.dropping { outline: 3px dashed var(--accent); outline-offset: -6px; }
+progress { width: 100%; height: 8px; accent-color: var(--accent); }
+
+/* stage */
+/* as big as the window allows; the deck is about 1.95 times as wide as it is high */
+#stage > * { max-width: clamp(560px, calc((100vh - 210px) * 1.95), 1080px); margin-inline: auto; }
+#tabbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 10px; }
+#tabs { display: contents; }
+#tabs button { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+#tabs button.over { border-color: var(--accent); border-style: dashed; }
+#deckwrap { background: var(--deck); border: 1px solid var(--deck-edge); border-radius: 22px; padding: 16px; box-shadow: var(--shadow); }
+#deck { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) 10px minmax(0, .854fr); grid-template-rows: repeat(3, auto); gap: 10px 10px; }
+#deck .gap { grid-column: 6; grid-row: 1 / 4; width: 1px; justify-self: center; background: var(--deck-edge); }
+.key { position: relative; padding: 0 !important; min-width: 0; min-height: 0 !important; aspect-ratio: 1; border-radius: 12px !important; background: #0a0c0a !important; border: 1px solid #454850 !important; color: #fff; overflow: visible; }
+.key img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 11px; object-fit: cover; }
+.key.empty { background: transparent !important; border: 1px dashed #5a5e67 !important; color: #8d93a0; font-size: 24px; }
+.key.empty:hover { border-color: #b9c0ce !important; color: #fff; }
+.key.side { aspect-ratio: 164 / 192; grid-column: 7; border-radius: 6px !important; }
+.key.side img { border-radius: 5px; }
+.key.on { box-shadow: 0 0 0 3px #f4d03f, 0 0 14px 2px rgba(244,208,63,.45); }
+.key.sel { outline: 3px solid #7f9cff; outline-offset: 3px; }
+.key:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.key.over { outline: 3px dashed #fff; outline-offset: 3px; }
+.key.bad { border: 2px solid #ff5449 !important; }
+.key.auto { border: 2px dashed #a6adba !important; }
+.key.auto img { opacity: .7; }
+.key .every { position: absolute; top: -6px; left: -6px; width: 18px; height: 18px; border-radius: 50%; background: #454a55; border: 1px solid #7b818d; display: grid; place-items: center; pointer-events: none; }
+.key .every svg { width: 11px; height: 11px; color: #fff; }
+.key .dropnote { position: absolute; inset: 0; border-radius: 11px; display: grid; place-items: center; padding: 2px; background: rgba(10,12,20,.78); font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; pointer-events: none; }
+.key .dropnote:empty { display: none; }
+.key.into { outline: 4px solid #6fe39b; outline-offset: 3px; transform: scale(1.06); z-index: 1; }
+#crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 8px; min-height: 32px; }
+#crumbs button.over { border-color: var(--accent); border-style: dashed; }
+#crumbs > svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+#crumbs strong { padding: 0 4px; overflow-wrap: anywhere; }
+#offer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; padding: 8px 12px; border-radius: 10px; background: var(--soft); }
+.note { background: var(--soft); border-radius: 8px; padding: 8px 10px; }
+input[type=checkbox][role=switch] { appearance: none; width: 34px; height: 20px; border-radius: 99px; background: var(--border); position: relative; cursor: pointer; }
+input[role=switch]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .12s; }
+input[type=checkbox][role=switch]:checked { background: var(--accent); }
+input[role=switch]:checked::after { left: 16px; background: var(--on-accent); }
+#under { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; margin-top: 10px; min-height: 32px; }
+label.check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+#hint { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--soft); }
+#problems { margin-top: 12px; }
+#problems button { text-align: left; white-space: normal; border-color: transparent; background: var(--bad-soft); color: var(--bad); width: 100%; }
+
+/* inspector and forms */
+.block { display: flex; flex-direction: column; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > label, .field > .title { font-weight: 600; font-size: 13px; }
+.field > input[type=text], .field > select { width: 100%; }
+.field input[type=number] { width: 96px; }
+.help { color: var(--dim); font-size: 12px; }
+.err { color: var(--bad); font-size: 12px; font-weight: 600; }
+button.link { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; }
+.risks { margin: 0; padding-left: 18px; max-height: 210px; overflow: auto; flex: none; overflow-wrap: anywhere; }
+dialog summary { cursor: pointer; }
+.iconlist { display: flex; flex-direction: column; gap: 10px; }
+.iconlist h3 { margin-bottom: 6px; overflow-wrap: anywhere; }
+.alert { background: var(--bad-soft); color: var(--bad); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
+.card { border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+.card > .head { display: flex; align-items: center; gap: 2px; padding: 4px; }
+.card > .head > button:first-child { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; text-align: left; overflow: hidden; }
+.card > .head .name { flex: 1; min-width: 0; line-height: 1.25; }
+.card > .head .name > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card > .head .square { width: 26px; }
+.card > .body { padding: 6px 10px 10px; display: flex; flex-direction: column; gap: 12px; }
+.card.over { border-color: var(--accent); border-style: dashed; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.swatches button.sw { width: 24px; height: 24px; min-height: 0; border-radius: 50%; padding: 0; border: 1px solid rgba(128,128,128,.5); }
+.swatches button.sw[aria-pressed=true] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+.swatches input[type=color] { width: 36px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+.sounds-chosen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sounds-chosen li { display: flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 2px 2px 2px 10px; background: var(--raised); }
+.sounds-chosen span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips > span { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 99px; padding: 0 2px 0 10px; background: var(--raised); }
+.chips button { min-height: 24px; height: 24px; border-radius: 50%; width: 24px; }
+
+#now { display: flex; gap: 10px; align-items: center; padding: 7px 14px; background: var(--panel); border-top: 1px solid var(--line); min-height: 48px; }
+#playing { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; padding: 2px; }
+#playing > span { display: inline-flex; gap: 6px; align-items: center; background: var(--soft); border-radius: 99px; padding: 0 3px 0 12px; white-space: nowrap; }
+#playing button { min-height: 26px; height: 26px; width: 26px; border-radius: 50%; }
+
+dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); padding: 0; width: min(520px, calc(100vw - 40px)); max-height: calc(100vh - 40px); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: rgba(10,12,20,.45); }
+dialog > h2 { padding: 16px 18px 0; }
+dialog > .content { padding: 12px 18px; overflow: auto; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+dialog > .content > * { flex: none; }
+dialog > .foot { padding: 10px 18px 16px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+dialog input[type=text], dialog input[type=search] { width: 100%; }
+.menu { position: absolute; z-index: 20; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 6px; display: flex; flex-direction: column; min-width: 210px; }
+.menu button { text-align: left; border-color: transparent; background: none; }
+.menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--soft); }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; }
+.icons button { height: 48px; padding: 0; background: #17181c; display: grid; place-items: center; }
+.icons button img { width: 32px; height: 32px; object-fit: contain; }
+.icons button[aria-pressed=true] { outline: 3px solid var(--accent); outline-offset: 1px; }
+table { border-collapse: collapse; width: 100%; }
+td { padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+#toast { position: fixed; left: 50%; bottom: 62px; transform: translateX(-50%); z-index: 30; max-width: min(640px, 90vw); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+#toast > div { background: #23252b; color: #fff; border: 1px solid #44474f; padding: 8px 16px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.3); overflow-wrap: anywhere; }
+#toast button { pointer-events: auto; margin-left: 12px; min-height: 26px; padding: 1px 10px; background: transparent; border-color: #8a8f9a; color: #fff; }
+#toast > div.bad { background: #8f1d16; border-color: #c2473e; font-weight: 600; }
+#locked { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: grid; place-items: center; padding: 30px; }
+#locked > div { max-width: 440px; text-align: center; display: flex; flex-direction: column; gap: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Soundboard</h1>
+  <label class="sr" for="layout">Layout</label>
+  <select id="layout" title="Layout"></select>
+  <button id="layoutmenu" class="square quiet" aria-label="Layout options: new, duplicate, rename, delete, export, import" aria-haspopup="menu" title="Layout options"></button>
+  <button id="undo" class="square quiet" aria-label="Undo" title="Undo (Ctrl+Z)"></button>
+  <button id="redo" class="square quiet" aria-label="Redo" title="Redo (Ctrl+Y)"></button>
+  <span id="saved" role="status"></span>
+  <span class="grow"></span>
+  <span id="deckchip" class="chip off">Connecting</span>
+  <button id="speakersbtn">Speakers</button>
+  <button id="settingsbtn">Settings</button>
+</header>
+<div id="banners" aria-live="polite"></div>
+<main>
+  <section id="side" aria-label="Actions and sounds">
+    <div class="switch" role="tablist" aria-label="Library">
+      <button role="tab" id="tab-actions" aria-controls="panel-actions">Actions</button>
+      <button role="tab" id="tab-sounds" aria-controls="panel-sounds">Sounds</button>
+    </div>
+    <div class="panel" id="panel-actions" role="tabpanel" aria-labelledby="tab-actions">
+      <div class="tools"><input type="search" id="actionsearch" placeholder="Search actions" aria-label="Search actions"></div>
+      <div class="list" id="actionlist"></div>
+    </div>
+    <div class="panel" id="panel-sounds" role="tabpanel" aria-labelledby="tab-sounds">
+      <div class="tools">
+        <input type="search" id="soundsearch" placeholder="Search sounds" aria-label="Search sounds">
+        <div class="row"><button id="addsounds" class="grow">Add sound files...</button></div>
+        <input type="file" id="soundfiles" multiple accept=".mp3,.wav,.ogg,.flac" hidden>
+        <div id="upload" class="col small" aria-live="polite" hidden></div>
+        <div class="help">Got a pack of sounds or pictures? <button type="button" class="link" id="importpack">Import a pack...</button></div>
+      </div>
+      <div class="list" id="soundlist"></div>
+    </div>
+  </section>
+  <div id="work">
+    <section id="stage" aria-label="Deck">
+      <div id="tabbar">
+        <div id="tabs" role="tablist" aria-label="Pages"></div>
+        <button id="addpage" class="quiet">+ Page</button>
+        <span class="grow"></span>
+        <button id="pagebtn" class="quiet">Page settings</button>
+      </div>
+      <nav id="crumbs" aria-label="Where this folder is" hidden></nav>
+      <div id="offer" role="status" hidden></div>
+      <div id="deckwrap"><div id="deck" role="group" aria-label="Deck keys. Arrow keys move, Enter opens, Delete clears."></div></div>
+      <div id="under"></div>
+      <div id="hint" hidden></div>
+      <div id="problems" class="col"></div>
+    </section>
+    <aside id="inspector" aria-label="Key settings"></aside>
+  </div>
+</main>
+<footer id="now">
+  <span class="dim small">Now playing</span>
+  <div id="playing"></div>
+  <button id="stopall">Stop all sounds</button>
+</footer>
+<div id="toast" role="log" aria-live="polite"></div>
+<div id="locked" hidden><div>
+  <h2>Open the editor from the soundboard</h2>
+  <p>This page needs a secret key to talk to your deck. Open it from the Start menu (<b>Stream Dock Soundboard</b>), or run <b>soundboard open</b>.</p>
+</div></div>
+<input type="file" id="importfile" accept=".json,.zip,application/json,application/zip" hidden>
+<input type="file" id="iconfile" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const KEY_COUNT = 15, SIDE_COUNT = 3, COLS = 5;
+const AUDIO_TYPES = [".mp3", ".wav", ".ogg", ".flac"];
+const PAGE_WORDS = ["next", "previous", "back"];
+const SWATCHES = ["#E74C3C", "#E67E22", "#D4AC0D", "#27AE60", "#16A085", "#3498DB", "#3F51B5", "#9B59B6", "#E84393", "#95A5A6", "#ECF0F1"];
+const ICONS_SVG = {
+  undo: "M7 4 3 8l4 4M3 8h7a3.5 3.5 0 0 1 0 7H8", redo: "M11 4l4 4-4 4M15 8H8a3.5 3.5 0 0 0 0 7h2",
+  more: "M4 9h.01M9 9h.01M14 9h.01", x: "M5 5l8 8M13 5l-8 8", up: "M4 11l5-5 5 5", down: "M4 7l5 5 5-5",
+  every: "M7 7h8v8H7zM11 4H3v8", folder: "M2 5h5l2 2h7v8H2z",
+  play: "M6 4l8 5-8 5z", stop: "M5 5h8v8H5z", copy: "M7 7h8v8H7zM11 4H3v8", trash: "M3 5h12M7 5V3h4v2M5 5l1 10h6l1-10",
+};
+
+/* Builds elements. Text from files only ever goes in as text, never as HTML. */
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === null) continue;
+    if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (k === "class") node.className = v;
+    else if (k.includes("-") || k === "role" || k === "list") node.setAttribute(k, v);
+    else node[k] = v;
+  }
+  node.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
+  return node;
+}
+function svg(name) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 18 18");
+  s.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", ICONS_SVG[name]);
+  if (name === "more") p.style.strokeWidth = 3;
+  s.append(p);
+  return s;
+}
+const iconButton = (icon, label, onclick, props = {}) =>
+  el("button", { type: "button", class: "square quiet", "aria-label": label, title: label, onclick, ...props }, svg(icon));
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const fill = (node, ...children) => node.replaceChildren(...children.flat(Infinity).filter(Boolean));
+
+// ---- messages -----------------------------------------------------------------------------------------------
+function toast(text, bad = false, button = null) {
+  const box = el("div", { class: bad ? "bad" : "", role: bad ? "alert" : null }, text, button);
+  $("toast").append(box);
+  while ($("toast").children.length > 3) $("toast").firstChild.remove();
+  setTimeout(() => box.remove(), bad ? 8000 : button ? 7000 : 3200);
+}
+/* A message about the change just made, with a button that takes back that change and no other. */
+function undoToast(text) {
+  const mine = undoStack.at(-1);
+  const button = el("button", { type: "button", onclick: () => {
+    button.parentElement.remove();
+    if (undoStack.at(-1) === mine) undo(); else toast("You've changed more since. Use Undo at the top.");
+  } }, "Undo");
+  toast(text, false, button);
+}
+const fail = (e) => { if (e.status !== 403) toast(e.message || String(e), true); };
+
+function openDialog(title, content, buttons = [["Close", null]], { onclose, stays = false } = {}) {
+  const box = el("dialog", { "aria-label": title });
+  const close = (value) => { box.close(); box.remove(); onclose?.(value); };
+  box.append(el("h2", {}, title), el("div", { class: "content" }, content),
+    el("div", { class: "foot" }, buttons.map(([text, value, kind]) => el("button", { type: "button", class: kind || "",
+      onclick: () => { if (typeof value === "function") { if (value() !== false) close(); } else close(value); } }, text))));
+  box.addEventListener("cancel", (e) => { e.preventDefault(); if (!stays) close(null); });
+  document.body.append(box);
+  box.showModal();
+  box.close_ = close;
+  return box;
+}
+const ask = (title, text, yes, kind = "primary") => new Promise((done) =>
+  openDialog(title, [el("p", {}, text)], [["Cancel", false], [yes, true, kind]], { onclose: (v) => done(!!v) }));
+function askText(title, label, value, check, note = null) {
+  return new Promise((done) => {
+    const input = el("input", { type: "text", value, "aria-label": label });
+    const error = el("div", { class: "err", role: "alert" });
+    let result = null;
+    const accept = () => {
+      const v = input.value.trim(), problem = check?.(v) || (!v && "Type a name.");
+      if (problem) { error.textContent = problem; input.focus(); return false; }
+      result = v;
+    };
+    const box = openDialog(title, [el("div", { class: "field" }, el("span", { class: "title" }, label), input, error), note && el("div", { class: "help" }, note)],
+      [["Cancel", null], ["OK", accept, "primary"]], { onclose: () => done(result) });
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (accept() !== false) box.close_(); } });
+    input.select();
+  });
+}
+function openMenu(anchor, items) {
+  document.querySelector(".menu")?.remove();
+  const menu = el("div", { class: "menu", role: "menu" });
+  const close = (refocus) => { menu.remove(); removeEventListener("pointerdown", outside, true); if (refocus) anchor.focus(); };
+  const outside = (e) => { if (!menu.contains(e.target)) close(); };
+  menu.append(...items.map(([text, run, disabled, why]) => el("button", { type: "button", role: "menuitem", disabled: !!disabled, title: why || "",
+    onclick: () => { close(true); run(); } }, text)));
+  menu.addEventListener("keydown", (e) => {
+    const list = [...menu.querySelectorAll("button:not(:disabled)")], i = list.indexOf(document.activeElement);
+    if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); close(true); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); list[(i + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length].focus(); }
+  });
+  const r = anchor.getBoundingClientRect();
+  menu.style.left = `${r.left}px`;
+  menu.style.top = `${r.bottom + 4}px`;
+  document.body.append(menu);
+  addEventListener("pointerdown", outside, true);
+  menu.querySelector("button:not(:disabled)").focus();
+}
+
+// ---- server -------------------------------------------------------------------------------------------------
+let token = "";
+const enc = (path) => path.split("/").map(encodeURIComponent).join("/");
+
+async function api(method, path, body, { blob = false, raw = false, timeout = 20000 } = {}) {
+  let reply;
+  const headers = { "X-Token": token };
+  if (body !== undefined && !raw) headers["Content-Type"] = "application/json";
+  try {
+    reply = await fetch(path, { method, headers, body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
+      signal: AbortSignal.timeout(timeout), cache: "no-store" });
+  } catch { throw Object.assign(new Error("Can't reach the soundboard. Is it still running?"), { status: 0 }); }
+  if (!reply.ok) {
+    let message = `Error ${reply.status}`;
+    try { message = (await reply.json()).error || message; } catch { /* not JSON */ }
+    if (reply.status === 403) lock();
+    throw Object.assign(new Error(message), { status: reply.status });
+  }
+  return blob ? reply.blob() : reply.json();
+}
+let locked = false;
+function lock() {
+  locked = true;
+  $("locked").hidden = false;
+}
+
+// ---- state --------------------------------------------------------------------------------------------------
+let doc = null;            // {name, data, rev, saved: the JSON as last loaded or saved}
+let state = null;          // the last /api/state
+let online = true;
+let actions = new Map(), pluginProblems = [];
+let lib = { sounds: [], icons: [], speakers: [], defaultSpeaker: "local" };
+let layouts = [];
+let cfg = null;
+let pageIndex = 0;
+let sel = null;            // {side, n} on the open page; null = the page itself
+let clipboard = null;      // a copied key
+const undoStack = [], redoStack = [];
+let lastEdit = { tag: null, at: 0 };
+let local = null;          // "3@Tools": choosing a key for this page only, where a key from every page shows
+let offerFor = null;       // a page just added, that no key leads to
+
+const serial = () => JSON.stringify(doc.data);
+const localHere = () => !!sel && local === `${posId(sel)}@${curPage().name}`;
+const dirty = () => !!doc && serial() !== doc.saved;
+const curPage = () => doc.data.pages[pageIndex];
+
+// ---- keys on every page, and folders (the same rules as layout.on_page) ---------------------------------------
+const EVERY = "*";
+const BACK = { action: "page", settings: { page: "back" } };
+const everyKeys = (data = doc.data) => data.everyPage || {};
+const goesTo = (key) => key?.action === "page" ? key.settings?.page || "next" : null;
+const isNav = (key) => ["next", "previous"].includes(goesTo(key));
+const folderOf = (key) => key?.action === "folder" ? key.settings?.page || "" : null;
+const findPage = (name, data = doc.data) => data.pages.find((p) => p.name === name);
+const isFolder = (name, data = doc.data) => !!findPage(name, data)?.folder;
+const mainPages = (data = doc.data) => data.pages.filter((p) => !p.folder).map((p) => p.name);
+
+/* What a page shows: {position: {place: the page or EVERY, key, auto: the Back key the deck adds by itself}} */
+function onPage(page, data = doc.data) {
+  const found = {};
+  for (const [n, key] of Object.entries(everyKeys(data))) if (!page.folder || !isNav(key)) found[n] = { place: EVERY, key };
+  for (const [n, key] of Object.entries(page.keys)) found[n] = { place: page.name, key };
+  if (page.folder && !Object.values(found).some((f) => goesTo(f.key) === "back")) {
+    const down = Array.from({ length: KEY_COUNT }, (_, i) => String(KEY_COUNT - i));
+    const free = down.find((n) => !found[n]) || down.find((n) => !page.keys[n]);
+    if (free) found[free] = { place: page.name, key: BACK, auto: true };
+  }
+  return found;
+}
+/* The same for one place on the page that is open. keyAt leaves out the automatic Back key: it can't be edited. */
+function at(pos) {
+  if (!pos || !doc) return undefined;
+  if (pos.side) return doc.data.side[pos.n] && { place: null, key: doc.data.side[pos.n] };
+  return onPage(curPage())[pos.n];
+}
+const keyAt = (pos) => { const f = at(pos); return f && !f.auto ? f.key : undefined; };
+const shared = (pos) => at(pos)?.place === EVERY;
+const autoBack = (pos) => !!at(pos)?.auto;
+const ownMap = (side) => side ? doc.data.side : curPage().keys;     // where something new goes
+const mapAt = (pos) => shared(pos) ? doc.data.everyPage : ownMap(pos.side);   // where the key that shows is
+
+/* Every key of the layout, with the page it is on (EVERY, or null for the side display). */
+const allKeys = () => [
+  ...doc.data.pages.flatMap((p) => Object.values(p.keys).map((key) => ({ page: p.name, key }))),
+  ...Object.values(everyKeys()).map((key) => ({ page: EVERY, key })),
+  ...Object.values(doc.data.side).map((key) => ({ page: null, key })),
+];
+/* A key and every step inside it. */
+function within(x, visit) {
+  if (Array.isArray(x)) x.forEach((y) => within(y, visit));
+  else if (x && typeof x === "object") {
+    if (typeof x.action === "string") visit(x);
+    Object.values(x).forEach((y) => within(y, visit));
+  }
+}
+function opens(key, name) {
+  let yes = false;
+  within(key, (k) => { if ((k.action === "folder" || k.action === "page") && k.settings?.page === name) yes = true; });
+  return yes;
+}
+/* Is `inner` the folder `outer`, or somewhere inside it? */
+function holds(outer, inner, seen = new Set()) {
+  if (outer === inner) return true;
+  if (seen.has(outer)) return false;
+  seen.add(outer);
+  return Object.values(findPage(outer)?.keys || {}).some((k) => folderOf(k) !== null && holds(folderOf(k), inner, seen));
+}
+/* A folder must not end up inside itself. */
+const fitsIn = (key, page) => folderOf(key) === null || !isFolder(page) || !holds(folderOf(key), page);
+const noRoom = "A folder can't go inside itself.";
+
+/* Folders that nothing leads to from a page of the deck. */
+function lostFolders() {
+  const seen = new Set(), queue = [...mainPages(), EVERY];
+  while (queue.length) {
+    const name = queue.pop(), keys = Object.values(name === EVERY ? everyKeys() : findPage(name)?.keys || {});
+    for (const p of doc.data.pages) if (p.folder && !seen.has(p.name) && keys.some((k) => opens(k, p.name))) { seen.add(p.name); queue.push(p.name); }
+  }
+  return doc.data.pages.filter((p) => p.folder && !seen.has(p.name));
+}
+/* A folder and the folders that only it leads to: what goes when it is deleted. */
+function goneWith(name) {
+  const gone = new Set([name]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const p of doc.data.pages) {
+      if (!p.folder || gone.has(p.name)) continue;
+      const from = allKeys().filter((o) => o.page !== p.name && opens(o.key, p.name));
+      if (from.length && from.every((o) => gone.has(o.page))) { gone.add(p.name); grew = true; }
+    }
+  }
+  return gone;
+}
+const keysIn = (gone) => [...gone].reduce((n, name) => n + Object.keys(findPage(name)?.keys || {}).length, 0);
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/* Call inside edit(). The open page must not be one of them. */
+function removeFolders(gone) {
+  const here = curPage();
+  for (const map of [everyKeys(), ...doc.data.pages.map((p) => p.keys)])
+    for (const [n, key] of Object.entries(map)) if (gone.has(folderOf(key))) delete map[n];
+  doc.data.pages = doc.data.pages.filter((p) => !gone.has(p.name));
+  pageIndex = Math.max(0, doc.data.pages.indexOf(here));
+}
+
+/* The way to a folder, such as ["Ambience", "Weather"]. It remembers which page it was opened from. */
+const cameFrom = new Map();
+function parentOf(name, seen) {
+  const leads = (p) => p && !seen.has(p.name) && Object.values(onPage(p)).some((f) => folderOf(f.key) === name);
+  const last = findPage(cameFrom.get(name));
+  return (leads(last) ? last : [...doc.data.pages].sort((a, b) => !!a.folder - !!b.folder).find(leads))?.name;
+}
+function trailTo(name) {
+  const chain = [name], seen = new Set(chain);
+  while (isFolder(chain[0])) {
+    const up = parentOf(chain[0], seen);
+    if (!up) break;
+    seen.add(up);
+    chain.unshift(up);
+  }
+  return chain;
+}
+
+/* The label a "Go to page" or folder key has when the layout gives none. */
+function autoLabel(key) {
+  if (folderOf(key) !== null) return folderOf(key);
+  const target = goesTo(key);
+  if (target === null) return "";
+  if (target === "back") return "Back";
+  const here = curPage().name, main = mainPages();
+  let goal = target;
+  if (target === "next" || target === "previous") {
+    const from = main.indexOf([...trailTo(here)].reverse().find((n) => main.includes(n)) ?? main[0]);
+    goal = main[(from + (target === "next" ? 1 : main.length - 1)) % main.length];
+  }
+  return goal === here ? "" : goal;
+}
+
+const posId = (pos) => (pos.side ? "s" : "") + pos.n;
+const posName = (pos) => pos.side ? `Side display, picture ${pos.n}` : `Key ${pos.n}, row ${Math.ceil(pos.n / COLS)}, column ${(pos.n - 1) % COLS + 1}`;
+const actionOf = (id) => actions.get(id);
+const actionName = (id) => actionOf(id)?.name || id;
+const keyName = (key) => key.label || autoLabel(key) || actionName(key.action);
+const soundOf = (file) => lib.sounds.find((s) => s.file === file);
+const onDeckPage = () => !!(state && doc && state.layout === doc.name && state.page === curPage().name);
+
+function normalise(data) {
+  data.side ||= {};
+  for (const p of data.pages) p.keys ||= {};
+  return data;
+}
+
+/* Every change to the layout goes through here: it can be undone, and it saves itself. */
+function edit(change, { tag = null, inspector = true } = {}) {
+  if (!doc) return;
+  const before = serial(), where = { page: pageIndex, sel: sel && { ...sel } };
+  change();
+  if (serial() !== before) {
+    if (doc.data.everyPage && !Object.keys(doc.data.everyPage).length) delete doc.data.everyPage;
+    const now = Date.now();
+    if (!tag || tag !== lastEdit.tag || now - lastEdit.at > 1500) undoStack.push({ json: before, ...where });
+    if (undoStack.length > 200) undoStack.shift();
+    lastEdit = { tag, at: now };
+    redoStack.length = 0;
+    scheduleSave();
+  }
+  render(inspector);
+}
+function timeTravel(from, to) {
+  const step = from.pop();
+  if (!step) return toast(from === undoStack ? "Nothing to undo." : "Nothing to redo.");
+  to.push({ json: serial(), page: pageIndex, sel: sel && { ...sel } });
+  doc.data = JSON.parse(step.json);
+  pageIndex = Math.min(step.page, doc.data.pages.length - 1);
+  sel = step.sel;
+  local = null;
+  lastEdit = { tag: null, at: 0 };
+  stopRecording();
+  scheduleSave();
+  render(true);
+}
+const undo = () => timeTravel(undoStack, redoStack);
+const redo = () => timeTravel(redoStack, undoStack);
+
+// ---- saving -------------------------------------------------------------------------------------------------
+let saveTimer = null, saving = null, saveError = null, conflictOpen = false;
+const hold = new Map();    // key position -> {rev, until}: keep showing the preview until the deck has redrawn
+
+function scheduleSave(delay = 400) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, delay);
+  showSaved();
+}
+function showSaved() {
+  const s = $("saved");
+  s.classList.toggle("bad", !!saveError);
+  s.textContent = !doc ? "" : saveError ? "Not saved!" : dirty() ? "Saving..." : "Saved";
+  renderBanners();
+}
+
+function save() {
+  clearTimeout(saveTimer);
+  if (saving) return saving.then(() => dirty() && !saveError ? save() : undefined);
+  if (!doc || !dirty() || conflictOpen) { if (doc && !dirty()) saveError = null; showSaved(); return Promise.resolve(); }
+  const target = doc, sent = serial(), before = JSON.parse(target.saved);
+  saving = (async () => {
+    try {
+      const reply = await api("PUT", `/api/layouts/${encodeURIComponent(target.name)}`, { data: JSON.parse(sent), rev: target.rev });
+      holdChanged(before, JSON.parse(sent));
+      target.saved = sent;
+      target.rev = reply.rev;
+      target.problems = reply.problems || [];
+      saveError = null;
+    } catch (e) {
+      if (e.status === 409) { conflictOpen = true; setTimeout(() => conflict(target), 0); }
+      else {
+        saveError = e.message;
+        // a rejected layout won't get better by itself; a missing server might
+        if (e.status === 0 || e.status >= 500) saveTimer = setTimeout(save, 3000);
+      }
+    } finally {
+      saving = null;
+    }
+    showSaved();
+    if (doc === target && !saveError && !conflictOpen && dirty()) scheduleSave();
+    else { render(false); pollSoon(); }
+  })();
+  return saving;
+}
+/* Before anything that uses the saved file (press, switching layout...). False if it couldn't be saved. */
+async function flush() {
+  await save();
+  if (dirty()) { toast("Your last change isn't saved yet.", true); return false; }
+  return true;
+}
+
+function holdChanged(before, after) {
+  const name = state?.page;
+  const shown = (data) => {
+    const page = findPage(name, data);
+    return page ? Object.fromEntries(Object.entries(onPage(page, data)).map(([n, f]) => [n, f.key])) : {};
+  };
+  const a = shown(before), b = shown(after);
+  const note = (id, x, y) => { if (JSON.stringify(x) !== JSON.stringify(y)) hold.set(id, { rev: state?.keys?.[id]?.rev, until: Date.now() + 2500 }); };
+  for (let n = 1; n <= KEY_COUNT; n++) note(String(n), a[n], b[n]);
+  for (let n = 1; n <= SIDE_COUNT; n++) note("s" + n, before.side?.[n], after.side?.[n]);
+}
+
+async function conflict(target) {
+  try {
+    const theirs = await api("GET", `/api/layouts/${encodeURIComponent(target.name)}`);
+    if (doc !== target) return;
+    if (JSON.stringify(normalise(clone(theirs.data))) === serial()) { adopt(theirs, true); return; }
+    if (!dirty()) { adopt(theirs, true); return; }
+    const mine = await new Promise((done) => openDialog("This layout was changed somewhere else",
+      [el("p", {}, `"${target.name}" was changed by someone else (or an AI tool) while you were editing it. Which version do you want to keep?`),
+       el("p", { class: "dim" }, "If you take the other version, Undo brings yours back.")],
+      [["Take the other version", false], ["Keep mine", true, "primary"]], { onclose: done }));
+    if (mine === null) { saveError = "The file was changed somewhere else. Make any edit to choose again."; return; }
+    if (mine) { target.rev = theirs.rev; saveError = null; scheduleSave(0); }
+    else {
+      undoStack.push({ json: serial(), page: pageIndex, sel: sel && { ...sel } });
+      adopt(theirs, true);
+    }
+  } catch (e) {
+    saveError = e.message;
+  } finally {
+    conflictOpen = false;
+    showSaved();
+  }
+}
+
+/* Put a layout from the server on screen, staying on the same page and key. */
+function adopt(reply, keepPlace) {
+  const same = doc && doc.name === reply.name;
+  const pageName = keepPlace && same ? curPage().name : null;
+  const trail = pageName ? trailTo(pageName) : [], wasFolder = pageName && curPage().folder;
+  const data = normalise(reply.data);
+  doc = { name: reply.name, data, rev: reply.rev, saved: JSON.stringify(data), problems: reply.problems || [] };
+  saveError = null;
+  lastEdit = { tag: null, at: 0 };
+  clearTimeout(saveTimer);
+  // the same page, or else the nearest one on the way to it
+  const found = [...trail].reverse().map((n) => data.pages.findIndex((p) => p.name === n)).find((i) => i >= 0);
+  if (found !== undefined) {
+    pageIndex = found;
+    if (data.pages[found].name !== pageName) sel = null;
+  } else {
+    pageIndex = pageName ? Math.min(pageIndex, data.pages.length - 1)
+      : Math.max(0, data.pages.findIndex((p) => state?.layout === reply.name && p.name === state.page));
+    if (data.pages[pageIndex].folder && pageName) pageIndex = data.pages.findIndex((p) => !p.folder);
+    sel = null;
+  }
+  if (wasFolder && !findPage(pageName)) toast(`The folder "${pageName}" isn't there any more: the layout was changed somewhere else.`);
+  local = null;
+  stopRecording();
+  renderLayouts();
+  showSaved();
+  render(true);
+}
+
+async function load(name, keepPlace = false) {
+  const reply = await api("GET", `/api/layouts/${encodeURIComponent(name)}`);
+  if (doc?.name !== name) { undoStack.length = redoStack.length = 0; cameFrom.clear(); offerFor = null; }
+  adopt(reply, keepPlace);
+}
+
+// ---- polling ------------------------------------------------------------------------------------------------
+let pollTimer = null, polling = false, seenLayoutRev = null, switching = false, needCatalog = true;
+
+function pollSoon() { clearTimeout(pollTimer); pollTimer = setTimeout(poll, 150); }
+
+async function poll() {
+  clearTimeout(pollTimer);
+  if (locked) return;
+  if (polling) return pollSoon();
+  polling = true;
+  try {
+    const next = await api("GET", "/api/state", undefined, { timeout: 5000 });
+    if (!online) { online = true; needCatalog = true; clearPictures(); if (dirty()) scheduleSave(0); }
+    state = next;
+    if (needCatalog) { await loadCatalog(); needCatalog = false; }
+    await follow();
+    renderStatus();
+    renderDeck();
+    renderPlaying();
+    speakerDialog?.refresh();
+  } catch (e) {
+    if (e.status === 0) online = false;
+    else fail(e);
+    renderStatus();
+  } finally {
+    polling = false;
+    pollTimer = setTimeout(poll, !online ? 2000 : document.hidden ? 3000 : 1000);
+  }
+}
+
+/* Keep up with changes made elsewhere: another layout switched on, or the file edited. */
+async function follow() {
+  if (switching || saving || conflictOpen || !state.layout) return;
+  try {
+    if (!doc || doc.name !== state.layout) {
+      if (dirty()) { await save(); if (dirty()) return; }
+      seenLayoutRev = state.layoutRev;
+      await refreshLayouts();
+      await load(state.layout);
+    } else if (state.layoutRev !== seenLayoutRev && !dirty()) {
+      const reply = await api("GET", `/api/layouts/${encodeURIComponent(doc.name)}`);
+      seenLayoutRev = state.layoutRev;
+      if (reply.rev !== doc.rev && !dirty() && !saving) {
+        undoStack.length = redoStack.length = 0;
+        adopt(reply, true);
+      } else { doc.problems = reply.problems || []; }
+    }
+  } catch (e) {
+    if (e.status === 0) throw e;
+    // a broken file: the state's layoutProblem says why
+    if (!state.layoutProblem) fail(e);
+  }
+}
+
+async function loadCatalog() {
+  const [a, l] = await Promise.all([api("GET", "/api/actions"), api("GET", "/api/library")]);
+  setActions(a);
+  setLibrary(l);
+  await refreshLayouts();
+}
+function setActions(a) {
+  actions = new Map(a.actions.map((x) => [x.id, x]));
+  pluginProblems = a.pluginProblems || [];
+  renderActionList();
+  if (doc) render(true);
+}
+function setLibrary(l) {
+  lib = l;
+  renderSounds();
+}
+async function refreshLibrary() {
+  try {
+    const l = await api("GET", "/api/library");
+    if (JSON.stringify(l) === JSON.stringify(lib)) return;
+    setLibrary(l);
+    if (doc) render(true);
+  } catch (e) { fail(e); }
+}
+async function refreshLayouts() {
+  layouts = (await api("GET", "/api/layouts")).layouts;
+  renderLayouts();
+}
+
+// ---- pictures -----------------------------------------------------------------------------------------------
+const live = new Map();      // position -> {stamp, url}
+const previews = new Map();  // key JSON -> {url} or {loading}
+const iconUrls = new Map();
+
+function clearPictures() {
+  for (const p of [...live.values(), ...previews.values()]) if (p.url) URL.revokeObjectURL(p.url);
+  live.clear();
+  previews.clear();
+  iconUrls.clear();
+  for (const b of keyButtons.values()) delete b.dataset.look;
+}
+
+function setImage(button, url) {
+  const img = button.querySelector("img");
+  if (url && img.getAttribute("src") !== url) img.src = url;
+  img.hidden = !url;
+}
+
+/* The deck's own picture while this page is on the deck and saved; otherwise a preview of the key. */
+function showPicture(id, button, key, side) {
+  if (!key) { button.dataset.want = ""; setImage(button, null); return; }
+  const savedKey = (n) => {
+    const data = savedData(), page = findPage(curPage().name, data);
+    return side ? data.side?.[n] : page && onPage(page, data)[n]?.key;
+  };
+  const n = id.replace("s", ""), rev = state?.keys?.[id]?.rev;
+  const held = hold.get(id);
+  if (held && (held.rev !== rev || Date.now() > held.until)) hold.delete(id);
+  const isLive = online && onDeckPage() && rev !== undefined && !hold.has(id) && (!dirty() || JSON.stringify(savedKey(n)) === JSON.stringify(key));
+  if (isLive) {
+    const stamp = `${state.layout}/${state.page}/${rev}`;
+    button.dataset.want = stamp;
+    let entry = live.get(id);
+    if (entry?.stamp === stamp) return setImage(button, entry.url);
+    if (entry?.loading === stamp) return;
+    entry = entry || {};
+    entry.loading = stamp;
+    live.set(id, entry);
+    api("GET", `/api/picture/${id}.png`, undefined, { blob: true }).then((blob) => {
+      const old = entry.url;
+      entry.url = URL.createObjectURL(blob);
+      entry.stamp = stamp;
+      entry.loading = null;
+      if (button.dataset.want === stamp) setImage(button, entry.url);
+      if (old) URL.revokeObjectURL(old);
+    }, () => { entry.loading = null; });
+    return;
+  }
+  const page = curPage().name, basis = drawnFrom(key, page);
+  if (basis === null) { button.dataset.want = ""; return; }   // the server can't draw it before it is saved
+  const body = JSON.stringify({ key, side, page }), id2 = body + basis;
+  button.dataset.want = id2;
+  preview(id2, body).then((url) => { if (url && button.dataset.want === id2) setImage(button, url); });
+}
+let savedCache = { json: "", data: null };
+function savedData() {
+  if (savedCache.json !== doc.saved) savedCache = { json: doc.saved, data: normalise(JSON.parse(doc.saved)) };
+  return savedCache.data;
+}
+/* What a key's picture depends on besides the key: folder and "Go to page" keys show things from the saved layout,
+   so they are asked for again when that has changed. null: what they show isn't saved yet. */
+function drawnFrom(key, page) {
+  const folder = folderOf(key), target = goesTo(key);
+  if (folder === null && target === null) return "";
+  const data = savedData(), unsaved = (name) => findPage(name) && !findPage(name, data);
+  if (unsaved(page) || unsaved(folder ?? target)) return null;
+  if (folder === null) return JSON.stringify([mainPages(data), findPage(page, data)?.folder]);
+  const inside = findPage(folder, data);
+  return JSON.stringify(inside ? onPage(inside, data) : null);
+}
+function preview(id, body) {
+  let entry = previews.get(id);
+  if (!entry) {
+    previews.set(id, entry = {});
+    entry.done = api("POST", "/api/preview", JSON.parse(body), { blob: true })
+      .then((blob) => (entry.url = URL.createObjectURL(blob)), () => { previews.delete(id); return null; });
+    if (previews.size > 200) {
+      const [first, old] = previews.entries().next().value;
+      if (old.url && ![...document.images].some((i) => i.src === old.url)) { URL.revokeObjectURL(old.url); previews.delete(first); }
+    }
+  }
+  return entry.done;
+}
+
+function iconUrl(name) {
+  if (!iconUrls.has(name)) iconUrls.set(name, api("GET", `/api/icons/${enc(name)}`, undefined, { blob: true })
+    .then((b) => URL.createObjectURL(b), () => { iconUrls.delete(name); return null; }));
+  return iconUrls.get(name);
+}
+function tile(icon, color) {
+  const mark = el("i", { "aria-hidden": "true" });
+  if (color) mark.style.background = color;
+  if (icon) iconUrl(icon).then((url) => { if (url) mark.style.setProperty("--icon", `url("${url}")`); });
+  return el("span", { class: "tile" }, mark);
+}
+
+// ---- the deck -----------------------------------------------------------------------------------------------
+const keyButtons = new Map();   // "1".."15", "s1".."s3" -> button
+const posOf = (id) => id.startsWith("s") ? { side: true, n: id.slice(1) } : { side: false, n: id };
+const samePos = (a, b) => !!a && !!b && a.side === b.side && a.n === b.n;
+const newKey = (id) => ({ action: id, settings: {} });
+const soundKey = (s) => ({ action: "sound", label: s.name, icon: s.icon, settings: { files: [s.file], mode: s.mode } });
+const canSide = (id) => !!actionOf(id)?.side;
+let drag = null;
+
+function buildDeck() {
+  const deck = $("deck");
+  for (let i = 0; i < KEY_COUNT + SIDE_COUNT; i++) {
+    const side = i >= KEY_COUNT, n = String(side ? i - KEY_COUNT + 1 : i + 1), id = (side ? "s" : "") + n;
+    const button = el("button", { type: "button", id: `key-${id}`, class: side ? "key side" : "key", tabIndex: i ? -1 : 0 },
+      el("img", { alt: "", hidden: true, draggable: false }), el("span", { class: "plus", "aria-hidden": "true" }, "+"),
+      side ? null : el("span", { class: "every", "aria-hidden": "true", hidden: true }, svg("every")),
+      el("span", { class: "dropnote", "aria-hidden": "true" }));
+    button.style.gridColumn = side ? "7" : String(i % COLS + 1);
+    button.style.gridRow = String(side ? Number(n) : Math.floor(i / COLS) + 1);
+    const pos = () => posOf(id);
+    button.addEventListener("click", () => select(pos()));
+    button.addEventListener("keydown", (e) => deckKey(e, id));
+    button.addEventListener("dragstart", (e) => {
+      if (!keyAt(pos())) return e.preventDefault();
+      drag = { type: "key", pos: pos() };
+      e.dataTransfer.setData("text/plain", keyName(keyAt(pos())));
+      e.dataTransfer.effectAllowed = "copyMove";
+    });
+    button.addEventListener("dragend", () => { drag = null; });
+    button.addEventListener("dblclick", () => {
+      const folder = folderOf(keyAt(pos()));
+      if (folder !== null && isFolder(folder)) openFolder(folder, true);
+    });
+    const unmark = () => { button.classList.remove("over", "into"); button.querySelector(".dropnote").textContent = ""; };
+    button.addEventListener("dragover", (e) => {
+      if (!canDrop(pos())) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = drag.type === "key" && !e.ctrlKey ? "move" : "copy";
+      // on a folder key the middle and the edge do different things: say which
+      const how = dropKind(pos(), e);
+      button.classList.toggle("into", how === "into");
+      button.classList.toggle("over", how !== "into");
+      button.querySelector(".dropnote").textContent = how === "into" ? "Put in folder"
+        : how === "edge" ? drag.type === "key" && !e.ctrlKey ? "Swap places" : "Replace" : "";
+    });
+    button.addEventListener("dragleave", unmark);
+    button.addEventListener("dragend", unmark);
+    button.addEventListener("drop", (e) => {
+      e.preventDefault();
+      unmark();
+      if (canDrop(pos())) dropOn(pos(), e.ctrlKey, dropKind(pos(), e));
+      drag = null;
+    });
+    keyButtons.set(id, button);
+    deck.append(button);
+  }
+  deck.append(el("span", { class: "gap", "aria-hidden": "true" }));
+}
+
+function renderDeck() {
+  if (!doc) return;
+  for (const [id, button] of keyButtons) {
+    const pos = posOf(id), found = at(pos), key = found?.key, auto = !!found?.auto, every = found?.place === EVERY, problems = problemsFor(pos);
+    const on = !!key && onDeckPage() && !!state.keys?.[id]?.on, folder = folderOf(key);
+    button.classList.toggle("empty", !key);
+    button.classList.toggle("auto", auto);
+    button.classList.toggle("on", on);
+    button.classList.toggle("sel", samePos(sel, pos));
+    button.draggable = !!key && !auto;
+    button.querySelector(".plus").hidden = !!key;
+    if (!pos.side) button.querySelector(".every").hidden = !every;
+    button.classList.toggle("bad", !!problems.length);
+    const what = auto ? "Back, added by the deck" : !key ? "empty" : folder !== null ? `folder ${keyName(key)}` : `${keyName(key)}, ${actionName(key.action)}`;
+    button.setAttribute("aria-label", `${posName(pos)}: ${what}${every ? ", on every page" : ""}${on ? ", on" : ""}`
+      + (problems.length ? `. Problem: ${problems[0]}` : ""));
+    button.setAttribute("aria-pressed", String(samePos(sel, pos)));
+    button.title = problems[0] || (auto ? "Back: the deck adds this key by itself" : !key ? "Empty"
+      : keyName(key) + (folder !== null ? ": double-click to open" : "") + (every ? "\nOn every page" : ""));
+    showPicture(id, button, key, pos.side);
+  }
+}
+
+function problemList() {
+  if (!doc) return [];
+  return state && state.layout === doc.name ? state.problems || [] : doc.problems || [];
+}
+function problemsFor(pos) {
+  const found = at(pos);
+  if (!found || found.auto) return [];
+  return problemList().filter((p) => String(p.key) === pos.n && (pos.side ? p.page === null : p.page === found.place || p.page === curPage().name))
+    .map((p) => p.message);
+}
+
+function focusKey(id) {
+  for (const [other, b] of keyButtons) b.tabIndex = other === id ? 0 : -1;
+  keyButtons.get(id).focus();
+}
+let scrollSoon = null;
+function select(pos) {
+  stopRecording();
+  sel = pos;
+  local = null;
+  focusKey(posId(pos));
+  render(true);
+  clearTimeout(scrollSoon);
+  if (!matchMedia("(max-width: 1219px)").matches) return;
+  // the settings are under the deck here: move the deck to the top so that both are in view
+  const move = () => {
+    const work = $("work");
+    const top = $("deckwrap").getBoundingClientRect().top - work.getBoundingClientRect().top - 8;
+    if (top > 0) work.scrollBy({ top });
+  };
+  // a folder key waits a moment: a second click must still find it under the pointer
+  if (folderOf(keyAt(pos)) === null) move(); else scrollSoon = setTimeout(move, 450);
+}
+
+function deckKey(e, id) {
+  const pos = posOf(id), n = Number(pos.n), ctrl = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
+  const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (arrow) {
+    e.preventDefault();
+    let x = pos.side ? COLS : (n - 1) % COLS, y = pos.side ? n - 1 : Math.floor((n - 1) / COLS);
+    x += arrow[0];
+    y += arrow[1];
+    if (x < 0 || x > COLS || y < 0 || y > 2) return;
+    const to = x === COLS ? "s" + (y + 1) : String(y * COLS + x + 1);
+    if (e.altKey || ctrl) {           // with Ctrl or Alt the key itself moves
+      drag = { type: "key", pos };
+      if (keyAt(pos) && canDrop(posOf(to))) { dropOn(posOf(to), false); focusKey(to); }
+      drag = null;
+    } else {
+      focusKey(to);
+      if (sel) { sel = posOf(to); local = null; render(true); }
+    }
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    select(pos);
+    $("inspector").querySelector("input, select, textarea, button")?.focus();
+  } else if (e.key === "Delete" || e.key === "Backspace") {
+    e.preventDefault();
+    clearKey(pos);
+  } else if (ctrl && key === "c") { e.preventDefault(); copyKey(pos); }
+  else if (ctrl && key === "x") { e.preventDefault(); if (copyKey(pos)) removeKey(pos); }
+  else if (ctrl && key === "v") { e.preventDefault(); pasteKey(pos); }
+  else if (ctrl && key === "d") { e.preventDefault(); duplicateKey(pos); }
+  else if (e.key === "Escape") { if (localHere()) local = null; else sel = null; render(true); }
+}
+
+/* Something new on a key: it goes on this page, also where a key from every page shows. */
+function place(pos, key) {
+  if (!pos.side && !fitsIn(key, curPage().name)) return toast(noRoom, true);
+  const old = keyAt(pos), name = old && keyName(old), every = shared(pos);
+  edit(() => { ownMap(pos.side)[pos.n] = key; sel = pos; local = null; });
+  if (every) undoToast(`Key ${pos.n} has its own key on this page now. The one on every page stays on the others.`);
+  else if (old) toast(`Replaced "${name}". Ctrl+Z brings it back.`);
+}
+
+function removeKey(pos) {
+  const key = keyAt(pos);
+  if (!key) return;
+  const name = keyName(key), every = shared(pos);
+  edit(() => { delete mapAt(pos)[pos.n]; local = null; });
+  if (every) undoToast(`Removed "${name}" from every page.`);
+  else if (shared(pos)) undoToast(`Cleared "${name}". The key from every page shows here again.`);
+  else toast(`Cleared "${name}". Ctrl+Z brings it back.`);
+}
+function clearKey(pos) {
+  if (autoBack(pos)) return toast("The deck adds this Back key by itself. Put a key here and it moves.");
+  const folder = folderOf(keyAt(pos));
+  // the only key that opens a folder takes the folder with it, so ask
+  const last = folder !== null && isFolder(folder) && folder !== curPage().name
+    && allKeys().filter((o) => opens(o.key, folder) && !(isFolder(o.page) && holds(folder, o.page))).length === 1;
+  if (last) deleteFolderKey(pos, folder);
+  else removeKey(pos);
+}
+function deleteFolderKey(pos, folder) {
+  const page = curPage().name;
+  const run = (both) => {
+    if (curPage().name !== page || folderOf(keyAt(pos)) !== folder) return;   // changed elsewhere meanwhile
+    const every = shared(pos), gone = goneWith(folder);
+    gone.delete(page);
+    edit(() => {
+      delete mapAt(pos)[pos.n];
+      if (both) removeFolders(gone);
+    });
+    undoToast(!both ? `"${folder}" has no key now. It's listed in Page settings.`
+      : `Deleted the folder "${folder}"${every ? " from every page" : ""}.`);
+    focusKey(posId(pos));
+  };
+  const count = keysIn(goneWith(folder));
+  if (!count) return run(true);
+  openDialog("Delete folder", [el("p", {}, `Delete the folder "${folder}" and its ${plural(count, "key")}? You can undo this.`)],
+    [["Cancel", null], ["Only this key", () => run(false)], ["Delete both", () => run(true), "danger"]]);
+}
+function copyKey(pos) {
+  if (!keyAt(pos)) return false;
+  clipboard = clone(keyAt(pos));
+  toast(`Copied "${keyName(clipboard)}".`);
+  render(true);
+  return true;
+}
+function pasteKey(pos) {
+  if (!clipboard) return toast("Nothing copied yet.");
+  if (pos.side && !canSide(clipboard.action)) return toast(`"${actionName(clipboard.action)}" can't be on the side display.`, true);
+  if (folderOf(clipboard) !== null && !isFolder(folderOf(clipboard))) return toast(`The folder "${folderOf(clipboard)}" is gone.`, true);
+  place(pos, clone(clipboard));
+}
+function freeSlot(page, side = false) {
+  const taken = side ? doc.data.side : onPage(page);
+  for (let n = 1; n <= (side ? SIDE_COUNT : KEY_COUNT); n++) if (!taken[String(n)]) return String(n);
+  return null;
+}
+function duplicateKey(pos) {
+  if (!keyAt(pos)) return;
+  const n = freeSlot(curPage(), pos.side);
+  if (!n) return toast(pos.side ? "The side display is full." : "This page is full. Add a page first.", true);
+  const copy = clone(keyAt(pos));
+  if (!pos.side && !fitsIn(copy, curPage().name)) return toast(noRoom, true);
+  edit(() => { ownMap(pos.side)[n] = copy; sel = { side: pos.side, n }; local = null; });
+  focusKey(posId(sel));
+}
+
+function canDrop(pos) {
+  if (!drag || !doc) return false;
+  if (drag.type === "key") {
+    if (samePos(drag.pos, pos)) return false;
+    const other = keyAt(pos);
+    return !(pos.side && !canSide(keyAt(drag.pos)?.action)) && !(drag.pos.side && other && !canSide(other.action));
+  }
+  if (drag.type === "action") return !pos.side || canSide(drag.id);
+  if (drag.type === "sound") return !pos.side;
+  return false;
+}
+/* On a folder key: "into" (the middle) or "edge". Elsewhere null. */
+function dropKind(pos, e) {
+  const folder = folderOf(keyAt(pos));
+  if (folder === null || !isFolder(folder)) return null;
+  const r = e.currentTarget.getBoundingClientRect();
+  const middle = Math.abs(e.clientX - r.x - r.width / 2) < r.width * .3 && Math.abs(e.clientY - r.y - r.height / 2) < r.height * .3;
+  const goes = drag.type !== "key" || folderOf(keyAt(drag.pos)) === null || !holds(folderOf(keyAt(drag.pos)), folder);
+  return middle && goes && folder !== curPage().name ? "into" : "edge";
+}
+function putInto(pos, copy) {
+  const folder = folderOf(keyAt(pos)), page = findPage(folder), n = freeSlot(page);
+  if (!n) return toast(`"${folder}" is full. Nothing was moved.`, true);
+  const from = drag.type === "key" ? drag.pos : null, sound = drag.type === "sound" && soundOf(drag.file);
+  const source = from && mapAt(from), every = !!from && shared(from);
+  const key = from ? clone(keyAt(from)) : sound ? soundKey(sound) : drag.id === "folder" ? null : newKey(drag.id);
+  if (!from && !key && drag.type !== "action") return;
+  const name = key ? keyName(key) : "A new folder";
+  edit(() => {
+    if (key) page.keys[n] = key;
+    else {
+      const inner = uniquePageName("Folder");
+      doc.data.pages.push({ name: inner, folder: true, keys: {} });
+      page.keys[n] = { action: "folder", settings: { page: inner } };
+    }
+    if (from && !copy) delete source[from.n];
+    sel = pos;
+    local = null;
+  });
+  undoToast(`"${name}" ${from && !copy ? "moved" : "added"} into "${folder}".${every && !copy ? " It's no longer on every page." : ""}`);
+}
+/* Drag one key onto another place: they swap. A key from every page moves for all pages. */
+function moveKey(from, to, copy) {
+  const key = keyAt(from), other = keyAt(to), name = keyName(key), mine = shared(from), theirs = shared(to);
+  if (!to.side && !fitsIn(key, curPage().name)) return toast(noRoom, true);
+  if (copy) return place(to, clone(key));
+  const source = mapAt(from), dest = ownMap(to.side);
+  const put = (map, n, value) => { if (value) map[n] = value; else delete map[n]; };
+  edit(() => {
+    if (mine && !to.side) {
+      const behind = source[to.n];
+      source[to.n] = key;
+      put(source, from.n, behind);
+      if (other && !theirs) { curPage().keys[from.n] = other; delete curPage().keys[to.n]; }
+    } else {
+      dest[to.n] = key;
+      put(source, from.n, theirs ? undefined : other);
+      // from every page to the side display: what was there takes its place on this page
+      if (mine && other) { delete source[from.n]; curPage().keys[from.n] = other; }
+    }
+    sel = to;
+    local = null;
+  });
+  if (mine) {
+    const own = to.side ? [] : doc.data.pages.filter((p) => p.keys[to.n]).map((p) => p.name);
+    undoToast(to.side ? `Removed "${name}" from every page.` : `Moved "${name}" on every page.${own.length ? ` ${own.join(", ")}: their own key stays in front.` : ""}`);
+  } else if (theirs) undoToast(`"${name}" covers the key from every page, on this page only.`);
+}
+function dropOn(pos, copy, how = null) {
+  if (how === "into") putInto(pos, copy);
+  else if (drag.type === "key") moveKey(drag.pos, pos, copy);
+  else if (drag.type === "action") {
+    assign(pos, drag.id);
+    if (drag.id === "folder") return;   // the focus is on the new folder's name
+  } else {
+    const s = soundOf(drag.file), old = keyAt(pos);
+    if (!s) return;
+    if (old?.action === "sound" && !shared(pos)) {
+      edit(() => { (old.settings ||= {}).files = [s.file]; sel = pos; });
+      toast(`"${keyName(old)}" now plays ${s.name}. Ctrl+Z undoes it.`);
+    } else place(pos, soundKey(s));
+  }
+  focusKey(posId(pos));
+}
+
+// ---- folders ------------------------------------------------------------------------------------------------
+/* A new folder with its key here. `inside` becomes the first key in it; `change` turns the key that shows into it
+   (for every page, if that is where it is). */
+function newFolder(pos, { inside = null, change = false } = {}) {
+  if (pos.side) return toast(`"Folder" can't be on the side display.`, true);
+  const name = uniquePageName("Folder"), old = keyAt(pos), every = shared(pos);
+  const map = change ? mapAt(pos) : ownMap(false);
+  edit(() => {
+    doc.data.pages.push({ name, folder: true, keys: inside ? { 1: clone(inside) } : {} });
+    map[pos.n] = { action: "folder", settings: { page: name } };
+    sel = pos;
+    local = null;
+  });
+  if (inside) undoToast(`"${keyName(inside)}" is in the new folder "${name}".${every ? " The folder is on every page." : ""}`);
+  else if (every && !change) undoToast(`Key ${pos.n} has its own key on this page now. The one on every page stays on the others.`);
+  else if (old) toast(`Replaced "${keyName(old)}". Ctrl+Z brings it back.`);
+  $("inspector").scrollTop = 0;
+  $("folder-name")?.focus();
+  $("folder-name")?.select();
+}
+function openFolder(name, focus = false) {
+  const i = doc.data.pages.findIndex((p) => p.name === name && p.folder);
+  if (i < 0) return;
+  clearTimeout(scrollSoon);
+  if (name !== curPage().name) cameFrom.set(name, curPage().name);
+  selectPage(i);
+  if (focus) focusKey("1");
+  $("work").scrollTop = 0;   // the way back is the line above the deck
+}
+/* Back up the way, with the focus on the key that opens where we were. */
+function goUp(name) {
+  const left = curPage().name;
+  selectPage(doc.data.pages.findIndex((p) => p.name === name));
+  const n = Object.entries(onPage(curPage())).find(([, f]) => folderOf(f.key) === left)?.[0];
+  focusKey(n || "1");
+}
+let crumbSignature = "";
+function renderCrumbs() {
+  const box = $("crumbs"), page = curPage();
+  box.hidden = !page.folder;
+  const trail = page.folder ? trailTo(page.name) : [];
+  const signature = JSON.stringify([trail, page.folder && isFolder(trail[0]), mainPages()]);
+  if (signature === crumbSignature) return;
+  crumbSignature = signature;
+  if (!page.folder) return fill(box);
+  const lost = isFolder(trail[0]);
+  const link = (name, text = name) => el("button", { type: "button", class: "quiet", title: `Back to ${name}. Drop a key here to move it there.`,
+    onclick: () => goUp(name),
+    ondragover: (e) => { if (drag?.type === "key" && !drag.pos.side) { e.preventDefault(); e.currentTarget.classList.add("over"); } },
+    ondragleave: (e) => e.currentTarget.classList.remove("over"),
+    ondrop: (e) => {
+      e.preventDefault();
+      e.currentTarget.classList.remove("over");
+      if (drag?.type === "key") moveKeyToPage(drag.pos, doc.data.pages.findIndex((p) => p.name === name));
+      drag = null;
+    } }, text);
+  const sep = () => el("span", { class: "dim", "aria-hidden": "true" }, "\u203a");
+  fill(box, lost ? [link(mainPages()[0], `\u2039 ${mainPages()[0]}`), el("span", { class: "dim small" }, "No key opens this folder:"), trail.slice(0, -1).map((n) => [link(n), sep()])]
+    : trail.slice(0, -1).map((n, i) => [link(n, i ? n : `\u2039 ${n}`), sep()]),   // the arrow shows that it goes back
+  svg("folder"), el("strong", { "aria-current": "page" }, page.name));
+}
+
+// ---- page buttons -------------------------------------------------------------------------------------------
+const pageButton = (target) => Object.keys(everyKeys()).find((n) => goesTo(everyKeys()[n]) === target);  // which key it is
+const hasPageButtons = () => !!pageButton("previous") && !!pageButton("next");
+/* Pages whose own key hides a page button. */
+function hiddenButtons() {
+  const spots = Object.entries(everyKeys()).filter(([, k]) => isNav(k)).map(([n]) => n);
+  return doc.data.pages.filter((p) => !p.folder).flatMap((p) => {
+    const taken = spots.filter((n) => p.keys[n]);
+    return taken.length ? [`${p.name} (key ${taken.join(" and ")})`] : [];
+  });
+}
+const hiddenNote = (list) => `These pages have their own key there, which stays in front: ${list.join(", ")}.`;
+async function setPageButtons(on) {
+  if (!on) {
+    edit(() => { for (const [n, key] of Object.entries(everyKeys())) if (isNav(key)) delete doc.data.everyPage[n]; });
+    return undoToast("Page buttons removed from every page.");
+  }
+  const every = everyKeys(), add = [];
+  // previous on 14 and next on 15, unless the other one of the two is already there
+  for (const [target, usual, other] of [["previous", "14", "15"], ["next", "15", "14"]])
+    if (!Object.values(every).some((k) => goesTo(k) === target)) add.push([isNav(every[usual]) ? other : usual, target]);
+  const lose = add.filter(([n]) => every[n]).map(([n]) => `"${keyName(every[n])}" on key ${n}`);
+  if (lose.length && !await ask("Add page buttons", `Every page has ${lose.join(" and ")}. Replace ${lose.length > 1 ? "them" : "it"} with the page buttons?`, "Replace", "danger")) return render(true);
+  edit(() => { for (const [n, page] of add) (doc.data.everyPage ||= {})[n] = { action: "page", settings: { page } }; });
+  const hidden = hiddenButtons();
+  undoToast(`Page buttons added.${hidden.length ? ` ${hiddenNote(hidden)}` : ""}`);
+}
+/* After adding a page: offer the buttons if nothing leads to it. */
+let offerSignature = "";
+function renderOffer() {
+  const name = curPage().name, box = $("offer");
+  const show = offerFor === name && !allKeys().some((o) => {
+    let leads = false;
+    within(o.key, (k) => { if (o.page !== name && ["next", "previous", name].includes(goesTo(k))) leads = true; });
+    return leads;
+  });
+  box.hidden = !show;
+  const signature = show ? name : "";
+  if (signature === offerSignature) return;
+  offerSignature = signature;
+  fill(box, show ? [el("span", { class: "grow" }, "No key on the deck leads to this page yet."),
+    el("button", { type: "button", id: "offer-add", class: "primary", onclick: () => setPageButtons(true) }, "Add page buttons"),
+    el("button", { type: "button", id: "offer-no", class: "quiet", onclick: () => { offerFor = null; renderOffer(); $("addpage").focus(); } }, "Not now")] : []);
+}
+
+// ---- pages --------------------------------------------------------------------------------------------------
+const follows = () => localStorage.getItem("soundboard.follow") !== "no";
+
+async function showOnDeck() {
+  if (!doc || !online) return;
+  const name = curPage().name;
+  if (!await flush()) return;
+  try {
+    await api("POST", "/api/page", { page: name });
+    pollSoon();
+  } catch (e) { fail(e); }
+}
+function selectPage(i, focus = false) {
+  stopRecording();
+  pageIndex = i;
+  sel = null;
+  local = null;
+  render(true);
+  if (focus) $(`page-${i}`)?.focus();
+  if (follows()) showOnDeck();
+}
+
+function pageNameProblem(name, except) {
+  if (!name) return "Type a name.";
+  if (name.length > 40) return "At most 40 characters.";
+  if (PAGE_WORDS.includes(name) || name === EVERY) return `"${name}" is used for going between pages. Pick another name.`;
+  if (doc.data.pages.some((p, i) => i !== except && p.name === name)) return "There is already a page with that name.";
+}
+function uniquePageName(base) {
+  let name = base.slice(0, 40);
+  for (let i = 2; pageNameProblem(name, -1); i++) name = `${base.slice(0, 36)} ${i}`;
+  return name;
+}
+
+/* Keys that go to a page name it, so renaming a page has to rename it there too. */
+function renameReferences(fields, settings, from, to) {
+  for (const f of fields || []) {
+    const v = settings?.[f.name];
+    if ((f.type === "page" || f.type === "folder") && v === from) settings[f.name] = to;
+    else if (f.type === "steps") for (const step of v || []) renameReferences(actionOf(step.action)?.fields, step.settings, from, to);
+    else if (f.type === "list") for (const item of v || []) renameReferences(f.fields, item, from, to);
+  }
+}
+function setPageName(index, name, how) {
+  edit(() => {
+    const from = doc.data.pages[index].name;
+    doc.data.pages[index].name = name;
+    for (const map of [doc.data.side, everyKeys(), ...doc.data.pages.map((p) => p.keys)])
+      for (const key of Object.values(map)) renameReferences(actionOf(key.action)?.fields, key.settings, from, name);
+    for (const [folder, parent] of [...cameFrom]) if (parent === from) cameFrom.set(folder, name);
+    if (cameFrom.has(from)) { cameFrom.set(name, cameFrom.get(from)); cameFrom.delete(from); }
+    if (offerFor === from) offerFor = name;
+  }, how);
+  if (follows() && index === pageIndex) showOnDeck();
+}
+async function renamePage(index) {
+  const name = await askText("Rename page", "Page name", doc.data.pages[index].name, (v) => pageNameProblem(v, index));
+  if (name) setPageName(index, name);
+}
+async function addPage() {
+  const name = await askText("New page", "Page name", uniquePageName(`Page ${doc.data.pages.length + 1}`), (v) => pageNameProblem(v, -1));
+  if (!name) return;
+  edit(() => { doc.data.pages.push({ name, keys: {} }); pageIndex = doc.data.pages.length - 1; sel = null; offerFor = name; });
+  if (follows()) showOnDeck();
+}
+function movePage(from, to) {
+  if (to === undefined || to < 0 || to >= doc.data.pages.length || from === to) return;
+  const current = curPage();
+  edit(() => {
+    const [page] = doc.data.pages.splice(from, 1);
+    doc.data.pages.splice(to, 0, page);
+    pageIndex = doc.data.pages.indexOf(current);
+  });
+}
+async function deletePage(index) {
+  const page = doc.data.pages[index], count = Object.keys(page.keys).length;
+  if (page.folder) return deleteFolder(page);
+  if (mainPages().length < 2) return;
+  if (count && !await ask("Delete page", `Delete "${page.name}" and its ${plural(count, "key")}? You can undo this.`, "Delete page", "danger")) return;
+  edit(() => {
+    doc.data.pages.splice(doc.data.pages.indexOf(page), 1);
+    const later = doc.data.pages.findIndex((p, i) => i >= index && !p.folder);
+    pageIndex = later >= 0 ? later : doc.data.pages.map((p) => !p.folder).lastIndexOf(true);
+    sel = null;
+  });
+  if (follows()) showOnDeck();
+}
+/* From inside the folder: the keys that open it go as well. */
+async function deleteFolder(page) {
+  const name = page.name, parent = trailTo(name).at(-2), gone = goneWith(name), count = keysIn(gone);
+  if (count && !await ask("Delete folder", `Delete the folder "${name}" and its ${plural(count, "key")}? The key that opens it goes too. You can undo this.`, "Delete folder", "danger")) return;
+  if (curPage().name !== name) return;
+  edit(() => {
+    pageIndex = doc.data.pages.indexOf(findPage(parent && !gone.has(parent) ? parent : mainPages()[0]));
+    removeFolders(gone);
+    sel = null;
+  });
+  undoToast(`Deleted the folder "${name}".`);
+  if (follows()) showOnDeck();
+}
+function moveKeyToPage(pos, index) {
+  const page = doc.data.pages[index], n = freeSlot(page), key = keyAt(pos);
+  if (!key) return;
+  if (shared(pos)) return toast("That key is on every page already.");
+  if (!fitsIn(key, page.name)) return toast(noRoom, true);
+  if (!n) return toast(`"${page.name}" is full.`, true);
+  edit(() => { delete ownMap(false)[pos.n]; page.keys[n] = key; pageIndex = index; sel = { side: false, n }; local = null; });
+  if (follows()) showOnDeck();
+}
+
+let shownTabs = "";
+function renderTabs() {
+  if (!doc) return;
+  const root = trailTo(curPage().name)[0];
+  const signature = JSON.stringify([doc.data.pages.map((p) => [p.name, p.folder]), pageIndex, root, sel === null]);
+  $("pagebtn").setAttribute("aria-pressed", String(sel === null));
+  $("pagebtn").textContent = curPage().folder ? "Folder settings" : "Page settings";
+  if (signature === shownTabs) return;
+  shownTabs = signature;
+  const focused = document.activeElement?.id;
+  const main = doc.data.pages.map((p, i) => [p, i]).filter(([p]) => !p.folder);
+  fill($("tabs"), main.map(([p, i], j) => el("button", {
+    type: "button", role: "tab", id: `page-${i}`, "aria-selected": String(p.name === root),
+    tabIndex: p.name === root || !j && isFolder(root) ? 0 : -1,
+    draggable: true, title: "Double-click to rename. Drag to reorder.",
+    onclick: () => { if (i !== pageIndex || sel) selectPage(i, true); },
+    ondblclick: () => renamePage(i),
+    onkeydown: (e) => {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (e.key === "F2") { e.preventDefault(); return renamePage(i); }
+      if (!step) return;
+      e.preventDefault();
+      if (e.ctrlKey || e.altKey) { movePage(i, main[j + step]?.[1]); $(`page-${doc.data.pages.indexOf(p)}`)?.focus(); }
+      else selectPage(main[(j + step + main.length) % main.length][1], true);
+    },
+    ondragstart: (e) => { drag = { type: "tab", index: i }; e.dataTransfer.setData("text/plain", p.name); },
+    ondragend: () => { drag = null; },
+    ondragover: (e) => {
+      if (drag?.type === "tab" || drag?.type === "key" && !drag.pos.side && i !== pageIndex) { e.preventDefault(); e.currentTarget.classList.add("over"); }
+    },
+    ondragleave: (e) => e.currentTarget.classList.remove("over"),
+    ondrop: (e) => {
+      e.preventDefault();
+      e.currentTarget.classList.remove("over");
+      if (drag?.type === "tab") movePage(drag.index, i);
+      else if (drag?.type === "key") moveKeyToPage(drag.pos, i);
+      drag = null;
+    },
+  }, p.name)));
+  if (focused?.startsWith("page-")) $(focused)?.focus();
+}
+
+let underSignature = "";
+function renderUnder() {
+  if (!doc || !state) return;
+  const here = onDeckPage(), other = state.layout === doc.name ? state.page : null;
+  const signature = JSON.stringify([here, other, follows(), curPage().name, state.deck?.connected]);
+  if (signature !== underSignature) {
+    underSignature = signature;
+    fill($("under"),
+      el("label", { class: "check", title: "Choosing a page here also shows it on the deck" },
+        el("input", { type: "checkbox", id: "follow", checked: follows(), onchange: (e) => {
+          localStorage.setItem("soundboard.follow", e.target.checked ? "yes" : "no");
+          if (e.target.checked) showOnDeck();
+          renderUnder();
+        } }), "Deck follows the page I edit"),
+      el("span", { class: "grow" }),
+      here ? el("span", { class: "dim small" }, "This page is on the deck now.") : [
+        other ? el("button", { type: "button", class: "quiet small", onclick: () => {
+          const i = doc.data.pages.findIndex((p) => p.name === other);
+          if (i >= 0) { pageIndex = i; sel = null; local = null; render(true); }
+        } }, `Deck shows "${other}"`) : null,
+        el("button", { type: "button", id: "showpage", onclick: showOnDeck }, "Show this page on the deck"),
+      ]);
+  }
+}
+
+function renderHint() {
+  const empty = doc && doc.data.pages.every((p) => !Object.keys(p.keys).length) && !Object.keys(everyKeys()).length;
+  $("hint").hidden = !empty;
+  if (empty) $("hint").textContent = "This layout is empty. Click a key to choose what it does, or drag an action or a sound from the left onto it.";
+}
+
+let problemSignature = "";
+function renderProblems() {
+  if (!doc) return;
+  const elsewhere = problemList().filter((p) => p.page === null || p.page === EVERY || findPage(p.page));
+  const signature = JSON.stringify(elsewhere);
+  if (signature === problemSignature) return;
+  problemSignature = signature;
+  const where = (p) => p.page === null ? "Side display" : p.page === EVERY ? "Every page" : p.page;
+  fill($("problems"), elsewhere.slice(0, 6).map((p) => el("button", { type: "button", onclick: () => {
+    if (p.page === EVERY) {
+      const shows = (page) => onPage(page)[p.key]?.place === EVERY;
+      if (!shows(curPage())) pageIndex = Math.max(0, doc.data.pages.findIndex(shows));
+    } else if (p.page !== null) pageIndex = doc.data.pages.findIndex((x) => x.name === p.page);
+    select({ side: p.page === null, n: String(p.key) });
+  } }, `${where(p)}, ${p.page === null ? "picture" : "key"} ${p.key}${p.label ? ` (${p.label})` : ""}: ${p.message}`)),
+    elsewhere.length > 6 ? el("span", { class: "dim small" }, `and ${elsewhere.length - 6} more`) : null);
+}
+
+function renderUndo() {
+  $("undo").disabled = !undoStack.length;
+  $("redo").disabled = !redoStack.length;
+}
+
+function render(inspector) {
+  if (!doc) return;
+  if (sel && sel.side === false && !curPage()) sel = null;
+  renderTabs();
+  renderCrumbs();
+  renderOffer();
+  renderDeck();
+  renderUnder();
+  renderHint();
+  renderProblems();
+  renderUndo();
+  if (inspector) renderInspector();
+  else updateKeyProblem();
+}
+
+// ---- action list --------------------------------------------------------------------------------------------
+const CATEGORY_ORDER = ["Sound", "Macros", "Deck", "Keyboard and PC", "Information"];
+function grouped(filter, words) {
+  const groups = new Map();
+  const found = [...actions.values()].filter((a) => filter(a)
+    && words.every((w) => `${a.name} ${a.description} ${a.category} ${a.id}`.toLowerCase().includes(w)));
+  const rank = (c) => c === "Plug-ins" ? 100 : CATEGORY_ORDER.includes(c) ? CATEGORY_ORDER.indexOf(c) : 50;
+  found.sort((a, b) => rank(a.category) - rank(b.category));
+  for (const a of found) (groups.get(a.category) || groups.set(a.category, []).get(a.category)).push(a);
+  return groups;
+}
+const words = (text) => text.toLowerCase().split(/\s+/).filter(Boolean);
+
+function actionItems(query, filter, pick, draggable) {
+  const out = [];
+  for (const [category, list] of grouped(filter, words(query))) {
+    out.push(el("h3", {}, category));
+    for (const a of list) out.push(el("div", { class: "item", draggable: !!draggable, title: a.description,
+      ondragstart: draggable ? (e) => { drag = { type: "action", id: a.id }; e.dataTransfer.setData("text/plain", a.name); e.dataTransfer.effectAllowed = "copy"; } : null,
+      ondragend: draggable ? () => { drag = null; } : null },
+      el("button", { type: "button", class: "pick", "data-action": a.id, onclick: () => pick(a.id) },
+        tile(a.icon, a.color), el("span", { class: "name" }, a.name, draggable ? null : el("div", { class: "help" }, a.description)))));
+  }
+  if (!out.length) out.push(el("div", { class: "empty-note" }, actions.size ? "No action matches." : "Loading actions..."));
+  return out;
+}
+
+function renderActionList() {
+  fill($("actionlist"), actionItems($("actionsearch").value, (a) => a.alone, (id) => {
+    if (!sel || keyAt(sel) && !localHere()) return toast("Click an empty key first, or drag the action onto a key.");
+    assign(sel, id);
+  }, true));
+}
+function assign(pos, id) {
+  if (pos.side && !canSide(id)) return toast(`"${actionName(id)}" can't be on the side display.`, true);
+  if (id === "folder") return newFolder(pos);
+  place(pos, newKey(id));
+  $("inspector").scrollTop = 0;
+}
+
+function chooseAction(title, filter, chosen) {
+  const search = el("input", { type: "search", placeholder: "Search actions", "aria-label": "Search actions" });
+  const list = el("div", { class: "col" });
+  const draw = () => fill(list, actionItems(search.value, filter, (id) => { box.close_(); chosen(id); }, false));
+  const box = openDialog(title, [search, list], [["Cancel", null]]);
+  search.addEventListener("input", draw);
+  search.addEventListener("keydown", (e) => { if (e.key === "Enter") list.querySelector("button.pick")?.click(); });
+  draw();
+  search.focus();
+}
+
+// ---- forms --------------------------------------------------------------------------------------------------
+/* One form for any action, made from its fields. get(create) returns the object holding the values. */
+const openCards = new WeakSet();
+
+const valueOf = (settings, f) => settings?.[f.name] ?? f.default;
+const visible = (f, fields, settings) => Object.entries(f.only || {}).every(([name, allowed]) => {
+  const other = fields.find((x) => x.name === name);
+  return allowed.includes(other ? valueOf(settings, other) : settings?.[name]);
+});
+
+function renderFields(fields, get, prefix, depth = 0) {
+  return fields.filter((f) => visible(f, fields, get(false))).map((f) => renderField(f, get, `${prefix}-${f.name}`, depth));
+}
+
+function renderField(f, get, id, depth) {
+  const value = valueOf(get(false), f);
+  const set = (v, rerender = true) => edit(() => {
+    const o = get(true);
+    if (v === undefined || JSON.stringify(v) === JSON.stringify(f.default)) delete o[f.name];
+    else o[f.name] = v;
+  }, { tag: id, inspector: rerender });
+  const help = f.help ? el("div", { class: "help", id: `${id}-help` }, f.help) : null;
+  const described = f.help ? { "aria-describedby": `${id}-help` } : {};
+  const box = (control, forId = id) => el("div", { class: "field" },
+    el("label", { htmlFor: forId }, f.label), control, help);
+  const titled = (control) => el("div", { class: "field", role: "group", "aria-label": f.label },
+    el("span", { class: "title" }, f.label), control, help);
+
+  switch (f.type) {
+    case "text": {
+      const input = el(f.multiline ? "textarea" : "input", { id, ...described, oninput: (e) => set(e.target.value, false), spellcheck: false });
+      if (f.multiline) input.rows = 3; else input.type = "text";
+      input.value = value ?? "";
+      return box(input);
+    }
+    case "path":
+      return box(el("input", { type: "text", id, ...described, value: value ?? "", spellcheck: false,
+        placeholder: "C:\\...  or  https://...", oninput: (e) => set(e.target.value, false) }));
+    case "number": {
+      const error = el("div", { class: "err", role: "alert" });
+      const check = (n) => {
+        error.textContent = (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max)
+          ? `Use a number ${f.min !== undefined && f.max !== undefined ? `from ${f.min} to ${f.max}` : f.min !== undefined ? `of ${f.min} or more` : `up to ${f.max}`}.` : "";
+      };
+      const input = el("input", { type: "number", id, ...described, step: "any", value: value ?? "",
+        oninput: (e) => { const n = e.target.valueAsNumber; check(n); set(Number.isNaN(n) ? undefined : n, false); } });
+      if (f.min !== undefined) input.min = f.min;
+      if (f.max !== undefined) input.max = f.max;
+      check(value);
+      return box(el("div", { class: "col" }, el("div", { class: "row" }, input, f.unit ? el("span", { class: "dim" }, f.unit) : null), error));
+    }
+    case "bool":
+      return el("div", { class: "field" }, el("label", { class: "check" },
+        el("input", { type: "checkbox", id, ...described, checked: !!value, onchange: (e) => set(e.target.checked) }), f.label), help);
+    case "choice": {
+      const options = f.options || [];
+      const select = el("select", { id, ...described, onchange: (e) => set(options[e.target.selectedIndex].value) },
+        options.map((o) => el("option", { selected: o.value === value }, String(o.label))));
+      return box(select);
+    }
+    case "hotkey": return box(hotkeyInput(value ?? "", id, described, set));
+    case "page": {
+      const names = doc.data.pages.map((p) => p.name);
+      const options = [["next", "Next page"], ["previous", "Previous page"], ["back", "Back to the page before"],
+        ...names.map((n) => [n, isFolder(n) ? `Folder: ${n}` : n])];
+      if (!options.some(([v]) => v === value)) options.push([value, `${value} (no such page)`]);
+      return box(el("select", { id, ...described, onchange: (e) => set(e.target.value) },
+        options.map(([v, text]) => el("option", { value: v, selected: v === value }, text))));
+    }
+    case "folder": {
+      const options = doc.data.pages.filter((p) => p.folder).map((p) => p.name);
+      if (!options.includes(value)) options.unshift(value);
+      return box(el("select", { id, ...described, onchange: (e) => set(e.target.value) },
+        options.map((n) => el("option", { value: n, selected: n === value }, isFolder(n) ? n : n ? `${n} (no such folder)` : "Choose a folder"))));
+    }
+    case "speaker": return titled(speakerInput(value, id, set));
+    case "sounds": return titled(soundsInput(value, id, set, get, f));
+    case "steps": return titled(cardList(f, get, id, depth, true));
+    case "list": return titled(cardList(f, get, id, depth, false));
+    default: return box(el("input", { type: "text", id, value: JSON.stringify(value), disabled: true }));
+  }
+}
+
+const speakerNames = () => [...new Set([...lib.speakers, ...Object.keys(cfg?.speakers || {})])];
+const speakerLabel = (n) => ({ local: "This PC", default: "Default", random: "A random speaker", all: "All speakers" })[n] || n;
+
+function speakerInput(value, id, set) {
+  const chosen = Array.isArray(value) ? value : [];
+  const known = speakerNames();
+  const kind = Array.isArray(value) ? "some" : ["default", "local", "random", "all"].includes(value) ? value : "some";
+  const picked = kind === "some" ? (Array.isArray(value) ? chosen : [value]) : [];
+  const names = [...new Set(["local", ...known, ...picked])];
+  const select = el("select", { id, "aria-label": "Speaker", onchange: (e) => {
+    const v = e.target.value;
+    set(v === "some" ? [known[0] || "local"] : v);
+  } },
+    [["default", `Default (${speakerLabel(lib.defaultSpeaker)})`], ["local", "This PC"], ["random", "A random speaker"],
+     ["all", "All speakers"], ["some", "Chosen speakers..."]].map(([v, text]) => el("option", { value: v, selected: v === kind }, text)));
+  const boxes = kind === "some" ? el("div", { class: "row wrap" }, names.map((n, i) => el("label", { class: "check" },
+    el("input", { type: "checkbox", id: `${id}-${i}`, checked: picked.includes(n), onchange: (e) => {
+      const next = names.filter((x) => x === n ? e.target.checked : picked.includes(x));
+      set(!next.length ? "default" : next.length === 1 ? next[0] : next);
+    } }), n !== "local" && !known.includes(n) ? `${n} (not set up)` : speakerLabel(n)))) : null;
+  return el("div", { class: "col" }, select, boxes);
+}
+
+function soundsInput(value, id, set, get, f) {
+  const files = [].concat(value || []);
+  return el("div", { class: "col" },
+    files.length ? el("ul", { class: "sounds-chosen" }, files.map((file, i) => {
+      const s = soundOf(file);
+      return el("li", {}, el("span", { title: file }, s ? s.name : `${file} (missing)`),
+        playButton(file),
+        iconButton("x", `Remove ${s?.name || file}`, () => set(files.filter((_, j) => j !== i)), { id: `${id}-remove-${i}` }));
+    })) : null,
+    el("div", { class: "row" }, el("button", { type: "button", id, onclick: () => pickSounds(files, (added) => {
+      const first = !files.length && f.name === "files";
+      const key = keyAt(sel), s = soundOf(added[0]);
+      // a new sound key takes its look from the first sound, unless it has one already
+      if (first && s && key?.action === "sound" && get(false) === key.settings && key.label === undefined) {
+        edit(() => {
+          key.label = s.name;
+          key.icon ??= s.icon;
+          const o = get(true);
+          o.files = added;
+          if (o.mode === undefined && s.mode !== actionOf("sound")?.fields.find((x) => x.name === "mode")?.default) o.mode = s.mode;
+        });
+      } else set([...files, ...added]);
+    }) }, files.length ? "Add more sounds..." : "Choose a sound...")),
+    files.length > 1 && !f.help ? el("div", { class: "help" }, "With several sounds, each press plays one of them at random.") : null);
+}
+
+function pickSounds(already, done) {
+  const search = el("input", { type: "search", placeholder: "Search sounds", "aria-label": "Search sounds" });
+  const list = el("div", { class: "col" });
+  const chosen = new Set();
+  const draw = () => {
+    const w = words(search.value);
+    const found = lib.sounds.filter((s) => !already.includes(s.file) && w.every((x) => `${s.name} ${s.file}`.toLowerCase().includes(x)));
+    fill(list, found.map((s) => el("div", { class: "item" },
+      el("label", { class: "check grow" }, el("input", { type: "checkbox", value: s.file, checked: chosen.has(s.file), disabled: !!s.error,
+        onchange: (e) => { if (e.target.checked) chosen.add(s.file); else chosen.delete(s.file); } }),
+        el("span", { class: "grow" }, s.name, el("span", { class: "help" }, s.folder ? `  ${s.folder}` : ""))),
+      el("span", { class: "dim small" }, formatSeconds(s.seconds)), s.error ? null : playButton(s.file))),
+      found.length ? null : el("div", { class: "empty-note" }, lib.sounds.length ? "Nothing matches." : "No sounds yet. Add some in the Sounds panel."));
+  };
+  const box = openDialog("Choose sounds", [search, list], [["Cancel", null], ["Add", () => {
+    if (!chosen.size) { toast("Tick a sound first."); return false; }
+    done([...chosen]);
+  }, "primary"]], { onclose: stopPreview });
+  search.addEventListener("input", draw);
+  draw();
+  search.focus();
+}
+
+function summaryOf(fields, item) {
+  const parts = [];
+  for (const f of fields || []) {
+    const v = item?.[f.name];
+    if (v === undefined || v === "" || parts.length > 2 || !visible(f, fields, item)) continue;
+    if (f.type === "sounds") parts.push([].concat(v).map((x) => soundOf(x)?.name || x).join(", "));
+    else if (f.type === "choice") parts.push(f.options?.find((o) => o.value === v)?.label ?? v);
+    else if (f.type === "steps" || f.type === "list") parts.push(`${v.length} ${f.type === "steps" ? "step" : "item"}${v.length === 1 ? "" : "s"}`);
+    else if (f.type === "number") parts.push(`${f.label}: ${v}${f.unit ? ` ${f.unit}` : ""}`);
+    else if (f.type !== "bool" && f.type !== "speaker") parts.push(String(v));
+  }
+  return parts;
+}
+
+/* The steps of a macro, or a list of objects such as the layers of a scene. */
+function cardList(f, get, id, depth, steps) {
+  const items = [].concat(get(false)?.[f.name] || []);
+  const change = (work) => edit(() => {
+    const o = get(true), list = o[f.name] ||= [];
+    work(list);
+    if (!list.length) delete o[f.name];
+  });
+  const move = (from, to) => { if (to >= 0 && to < items.length) change((list) => list.splice(to, 0, ...list.splice(from, 1))); };
+  const noun = steps ? "step" : "item";
+  const cards = items.map((item, i) => {
+    const kind = steps ? actionOf(item.action) : null;
+    const parts = steps ? (kind ? summaryOf(kind.fields, item.settings) : []) : summaryOf(f.fields, item);
+    const title = `${i + 1}. ${steps ? kind?.name || item.action : parts[0] || f.label}`;
+    const summary = parts.slice(steps ? 0 : 1).join(", ");
+    const open = openCards.has(item);
+    // each level looks its object up again, so it stays right after an undo or a reload
+    const inner = (create) => {
+      const list = create ? (get(true)[f.name] ||= []) : get(false)?.[f.name];
+      const it = list?.[i];
+      if (!steps) return it;
+      return create ? (it.settings ||= {}) : it?.settings;
+    };
+    const card = el("div", { class: "card" },
+      el("div", { class: "head" },
+        el("button", { type: "button", class: "quiet", id: `${id}-${i}`, "aria-expanded": String(open), draggable: true,
+          onclick: () => { if (open) openCards.delete(item); else openCards.add(item); renderInspector(); },
+          ondragstart: (e) => { drag = { type: "card", list: id, index: i }; e.dataTransfer.setData("text/plain", title); e.stopPropagation(); },
+          ondragend: () => { drag = null; } },
+          kind ? tile(kind.icon, kind.color) : null,
+          el("span", { class: "name", title: `${title} ${summary}` }, el("span", {}, title), summary ? el("span", { class: "help" }, summary) : null)),
+        iconButton("up", `Move ${noun} ${i + 1} up`, () => move(i, i - 1), { id: `${id}-up-${i}`, disabled: i === 0 }),
+        iconButton("down", `Move ${noun} ${i + 1} down`, () => move(i, i + 1), { id: `${id}-down-${i}`, disabled: i === items.length - 1 }),
+        iconButton("copy", `Duplicate ${noun} ${i + 1}`, () => change((list) => list.splice(i + 1, 0, clone(list[i])))),
+        iconButton("x", `Remove ${noun} ${i + 1}`, () => change((list) => list.splice(i, 1)))),
+      open ? el("div", { class: "body" }, steps
+        ? kind ? [el("div", { class: "help" }, kind.description), renderFields(kind.fields, inner, `${id}-${i}`, depth + 1),
+            kind.fields.length ? null : el("div", { class: "dim" }, "Nothing to set.")]
+          : el("div", { class: "alert" }, `There is no action "${item.action}". Is its plug-in missing?`)
+        : renderFields(f.fields, inner, `${id}-${i}`, depth + 1)) : null);
+    card.addEventListener("dragover", (e) => {
+      if (drag?.type !== "card" || drag.list !== id) return;
+      e.preventDefault(); e.stopPropagation();
+      card.classList.add("over");
+    });
+    card.addEventListener("dragleave", () => card.classList.remove("over"));
+    card.addEventListener("drop", (e) => {
+      if (drag?.type !== "card" || drag.list !== id) return;
+      e.preventDefault(); e.stopPropagation();
+      const from = drag.index;
+      drag = null;
+      card.classList.remove("over");
+      move(from, i);
+    });
+    return card;
+  });
+  const add = () => {
+    if (!steps) return change((list) => { list.push({}); openCards.add(list[list.length - 1]); });
+    chooseAction("Add a step", (a) => a.step, (kind) => change((list) => { list.push({ action: kind, settings: {} }); openCards.add(list[list.length - 1]); }));
+  };
+  return el("div", { class: "col" }, cards,
+    el("div", {}, el("button", { type: "button", id, onclick: add }, steps ? "+ Add step" : "+ Add")));
+}
+
+// ---- hotkeys ------------------------------------------------------------------------------------------------
+let recording = null;   // {button, input, set}
+const CODES = { Enter: "enter", Escape: "esc", Tab: "tab", Space: "space", Backspace: "backspace", Delete: "delete", Insert: "insert",
+  Home: "home", End: "end", PageUp: "pageup", PageDown: "pagedown", ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+  PrintScreen: "printscreen", Pause: "pause", CapsLock: "capslock", NumLock: "numlock", ScrollLock: "scrolllock", ContextMenu: "menu",
+  NumpadMultiply: "multiply", NumpadAdd: "add", NumpadSubtract: "subtract", NumpadDecimal: "decimal", NumpadDivide: "divide",
+  NumpadEnter: "numpadenter", MediaPlayPause: "playpause", MediaTrackNext: "nexttrack", MediaTrackPrevious: "previoustrack",
+  MediaStop: "stopmedia", AudioVolumeMute: "mute", AudioVolumeDown: "volumedown", AudioVolumeUp: "volumeup", Equal: "plus",
+  Minus: "minus", Comma: "comma", Period: "period", Slash: "slash", Backslash: "backslash", Semicolon: "semicolon", Quote: "quote",
+  Backquote: "backquote", BracketLeft: "leftbracket", BracketRight: "rightbracket" };
+function keyNameOf(e) {
+  // letters and digits by what is printed on the key, so other keyboard layouts record correctly
+  if (/^[a-z]$/i.test(e.key)) return e.key.toLowerCase();
+  const m = /^(?:Key([A-Z])|Digit(\d)|Numpad(\d)|(F\d+))$/.exec(e.code);
+  if (m) return m[1]?.toLowerCase() || m[2] || (m[3] !== undefined ? `numpad${m[3]}` : m[4].toLowerCase());
+  return CODES[e.code];
+}
+function hotkeyInput(value, id, described, set) {
+  const input = el("input", { type: "text", id, ...described, class: "grow", value, spellcheck: false, placeholder: "ctrl+shift+m",
+    oninput: (e) => set(e.target.value.trim(), false) });
+  const button = el("button", { type: "button", id: `${id}-record`, "aria-pressed": "false", onclick: () => {
+    if (recording?.button === button) return stopRecording();
+    stopRecording();
+    recording = { button, input, set, before: input.value };
+    button.textContent = "Cancel";
+    button.setAttribute("aria-pressed", "true");
+    input.value = "";
+    input.placeholder = "Press the keys...";
+    button.focus();
+  } }, "Record");
+  return el("div", { class: "row" }, input, button);
+}
+function stopRecording() {
+  if (!recording) return;
+  const { button, input, before } = recording;
+  recording = null;
+  button.textContent = "Record";
+  button.setAttribute("aria-pressed", "false");
+  input.value = before;
+  input.placeholder = "ctrl+shift+m";
+}
+function recordKey(e) {
+  if (!recording) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (e.type !== "keydown" || e.repeat) return;
+  const mods = [e.ctrlKey && "ctrl", e.altKey && "alt", e.shiftKey && "shift", e.metaKey && "win"].filter(Boolean);
+  if (["Control", "Alt", "Shift", "Meta", "AltGraph"].includes(e.key)) { recording.input.value = mods.join("+") + "+..."; return; }
+  if (e.key === "Escape" && !mods.length) return stopRecording();
+  const name = keyNameOf(e);
+  if (!name) return toast("That key can't be used. Try another, or type its name.");
+  const combo = [...mods, name].join("+"), { input, set } = recording;
+  recording.before = combo;
+  stopRecording();
+  input.value = combo;
+  set(combo, false);
+}
+
+// ---- the settings of a key ----------------------------------------------------------------------------------
+function renderInspector() {
+  if (!doc) return;
+  const box = $("inspector"), focused = document.activeElement;
+  const keep = box.contains(focused) && focused.id ? { id: focused.id, start: focused.selectionStart, end: focused.selectionEnd } : null;
+  const top = box.scrollTop, workTop = $("work").scrollTop;
+  if (recording && box.contains(recording.button)) stopRecording();
+  const where = sel ? posId(sel) + "@" + pageIndex + (localHere() ? "+" : "") : "page@" + pageIndex;
+  fill(box, el("div", { class: "block" }, !sel ? pagePanel() : keyAt(sel) && !localHere() ? keyPanel(sel) : emptyPanel(sel)));
+  box.scrollTop = box.dataset.where === where ? top : 0;
+  box.dataset.where = where;
+  $("work").scrollTop = workTop;
+  if (keep) {
+    const node = $(keep.id);
+    if (node) {
+      node.focus({ preventScroll: true });
+      try { if (keep.start !== null && keep.start !== undefined) node.setSelectionRange(keep.start, keep.end); } catch { /* not a text box */ }
+    }
+  }
+}
+
+function pagePanel() {
+  const index = pageIndex, page = curPage(), apps = page.apps || [];
+  const program = el("input", { type: "text", id: "app-new", class: "grow", placeholder: "spotify.exe", spellcheck: false, "aria-label": "Program name" });
+  const add = () => {
+    let v = program.value.trim().split(/[\\/]/).pop();
+    if (!v) return;
+    if (!v.includes(".")) v += ".exe";
+    program.value = "";
+    edit(() => { curPage().apps = [...new Set([...(curPage().apps || []), v.toLowerCase()])]; });
+  };
+  program.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } });
+  const folder = !!page.folder, main = doc.data.pages.map((p, i) => [p, i]).filter(([p]) => !p.folder).map(([, i]) => i);
+  const j = main.indexOf(index), lost = lostFolders(), hidden = hasPageButtons() ? hiddenButtons() : [];
+  const name = el("input", { type: "text", id: "page-name", value: page.name, maxLength: 40, "aria-label": folder ? "Folder name" : "Page name",
+    onchange: (e) => {
+      const v = e.target.value.trim(), problem = v === page.name ? null : pageNameProblem(v, index);
+      if (problem) { toast(problem, true); e.target.value = page.name; }
+      else if (v !== page.name) setPageName(index, v);
+    } });
+  return [
+    el("h2", {}, folder ? "Folder settings" : "Page settings"),
+    el("div", { class: "dim" }, "Click a key on the deck to change what it does."),
+    el("div", { class: "field" }, el("label", { htmlFor: "page-name" }, "Name"), name),
+    el("div", { class: "field", role: "group", "aria-label": "Switch to this page when these programs are in front" },
+      el("span", { class: "title" }, "Switch to this page when these programs are in front"),
+      apps.length ? el("div", { class: "chips" }, apps.map((a, i) => el("span", {}, a,
+        iconButton("x", `Remove ${a}`, () => edit(() => { curPage().apps.splice(i, 1); if (!curPage().apps.length) delete curPage().apps; }))))) : null,
+      el("div", { class: "row" }, program, el("button", { type: "button", id: "app-add", onclick: add }, "Add")),
+      el("div", { class: "help" }, "Optional. The deck comes back when you leave the program. Use the program's file name, as Task Manager shows it under Details.")),
+    el("hr"),
+    el("div", { class: "row wrap" },
+      folder ? null : [el("button", { type: "button", id: "page-left", disabled: j <= 0, onclick: () => movePage(index, main[j - 1]) }, "Move left"),
+        el("button", { type: "button", id: "page-right", disabled: j >= main.length - 1, onclick: () => movePage(index, main[j + 1]) }, "Move right")],
+      el("button", { type: "button", id: "page-copy", onclick: () => {
+        edit(() => {
+          const copy = clone(curPage());
+          copy.name = uniquePageName(`${copy.name} copy`);
+          delete copy.apps;
+          doc.data.pages.splice(index + 1, 0, copy);
+          pageIndex = index + 1;
+          if (!folder) offerFor = copy.name;
+        });
+        if (folder) toast("Copied. To open the copy, put a Folder on a key and pick it.");
+      } }, folder ? "Duplicate folder" : "Duplicate page"),
+      el("button", { type: "button", id: "page-delete", class: "danger", disabled: !folder && main.length < 2, onclick: () => deletePage(index) },
+        folder ? "Delete folder" : "Delete page")),
+    folder ? null : [el("hr"),
+      el("label", { class: "check" }, el("input", { type: "checkbox", role: "switch", id: "page-buttons", checked: hasPageButtons(),
+        "aria-describedby": "page-buttons-help", onchange: (e) => setPageButtons(e.target.checked) }),
+        !hasPageButtons() || (pageButton("previous") === "14" && pageButton("next") === "15") ? "Page buttons at the bottom right" : "Page buttons on every page"),
+      el("div", { class: "help", id: "page-buttons-help" }, `Previous page on key ${hasPageButtons() ? pageButton("previous") : 14} and next page on key ${hasPageButtons() ? pageButton("next") : 15}, on every page.`,
+        hidden.length ? el("div", {}, hiddenNote(hidden)) : null)],
+    lost.length ? [el("hr"), el("div", { class: "field", role: "group", "aria-label": "Folders without a key" },
+      el("span", { class: "title" }, "Folders without a key"),
+      el("div", { class: "row wrap" }, lost.map((p, i) => el("button", { type: "button", id: `lost-${i}`, class: "row",
+        onclick: () => openFolder(p.name, true) }, svg("folder"), `${p.name} (${plural(Object.keys(p.keys).length, "key")})`))),
+      el("div", { class: "help" }, "Nothing on the deck opens these. Open one, or put a Folder on a key and pick it."))] : null,
+  ];
+}
+
+function emptyPanel(pos) {
+  const list = el("div", { class: "col" });
+  const search = el("input", { type: "search", id: "choose-search", placeholder: "Search actions", "aria-label": "Search actions" });
+  const draw = () => fill(list, actionItems(search.value, (a) => a.alone && (!pos.side || a.side), (id) => assign(pos, id), false));
+  search.addEventListener("input", draw);
+  search.addEventListener("keydown", (e) => { if (e.key === "Enter") list.querySelector("button.pick")?.click(); });
+  draw();
+  const own = localHere(), auto = autoBack(pos), up = auto && (trailTo(curPage().name).at(-2) || mainPages()[0]);
+  return [
+    el("h2", {}, pos.side ? `Side picture ${pos.n}` : auto ? "Back key" : `Key ${pos.n}`),
+    auto ? [el("div", { class: "help" }, posName(pos)),
+      el("div", { class: "note" }, "The deck adds this key to every folder by itself. It isn't saved in the layout, and it moves when you put a key here."),
+      el("div", {}, el("button", { type: "button", id: "go-up", class: "primary", onclick: () => goUp(up) }, `Go back to ${up}`)),
+      el("hr"), el("div", { class: "dim" }, "Or choose a key of your own for this place.")]
+    : own ? [el("div", { class: "note" }, "Choose a key for this page only. The one on every page stays on the others."),
+      el("div", {}, el("button", { type: "button", id: "local-cancel", onclick: () => { local = null; render(true); } }, "Cancel"))]
+    : el("div", { class: "dim" }, pos.side ? "The side display shows things; it can't be pressed. Choose what it shows." : "This key is empty. Choose what it does."),
+    clipboard && (!pos.side || canSide(clipboard.action)) ? el("div", {}, el("button", { type: "button", id: "paste", onclick: () => pasteKey(pos) }, `Paste "${keyName(clipboard)}"`)) : null,
+    search, list,
+  ];
+}
+
+/* Tick: the key shows on every page. Untick: it stays on this page only. */
+async function setEverywhere(pos, on) {
+  const key = keyAt(pos), name = keyName(key), page = curPage().name, was = JSON.stringify(key);
+  if (!on) {
+    edit(() => { curPage().keys[pos.n] = doc.data.everyPage[pos.n]; delete doc.data.everyPage[pos.n]; });
+    return undoToast(`"${name}" is only on this page now.`);
+  }
+  const there = everyKeys()[pos.n];
+  if (there && !await ask("Show on every page", `Behind this key, every page already has "${keyName(there)}" on key ${pos.n}. Replace it?`, "Replace", "danger")) return render(true);
+  if (curPage().name !== page || JSON.stringify(keyAt(pos)) !== was) return;
+  edit(() => { (doc.data.everyPage ||= {})[pos.n] = curPage().keys[pos.n]; delete curPage().keys[pos.n]; });
+  const own = doc.data.pages.filter((p) => p.keys[pos.n]).map((p) => p.name);
+  undoToast(curPage().folder && isNav(key) ? `"${name}" is on every page now. Page buttons don't show inside folders.`
+    : `"${name}" is on every page now.${own.length ? ` ${own.join(", ")}: their own key stays in front.` : ""}`);
+}
+function everyBox(pos) {
+  const every = shared(pos);
+  const own = every ? doc.data.pages.filter((p) => p.keys[pos.n]).map((p) => p.name) : [];
+  return el("div", { class: every ? "col note" : "col" },
+    el("label", { class: "check" }, el("input", { type: "checkbox", id: "key-every", checked: every,
+      onchange: (e) => setEverywhere(pos, e.target.checked) }), "Show on every page"),
+    every ? [el("div", { class: "help" }, "Changing, moving or clearing it does so on every page.",
+        own.length ? ` These have their own key here, which stays in front: ${own.join(", ")}.` : ""),
+      el("div", {}, el("button", { type: "button", id: "key-local", onclick: () => {
+        local = `${posId(pos)}@${curPage().name}`;
+        render(true);
+        $("choose-search")?.focus();
+      } }, "Use another key on this page"))]
+    : everyKeys()[pos.n] ? el("div", { class: "help" }, "This page has its own key here, in front of the one for every page.") : null);
+}
+
+/* A folder key: its name, the picture that tells what is inside, and the way in. */
+function folderPanel(pos, kind, iconField, get) {
+  const name = folderOf(keyAt(pos)), exists = isFolder(name), here = curPage();
+  const error = el("div", { class: "err", role: "alert" });
+  const others = doc.data.pages.filter((p) => p.folder && (p.name === name || !here.folder || !holds(p.name, here.name))).map((p) => p.name);
+  const pick = el("select", { id: "folder-pick", onchange: (e) => {
+    const v = e.target.value;
+    if (v === "") return newFolder(pos, { change: true });
+    edit(() => {
+      const old = findPage(folderOf(keyAt(pos)));
+      get(true).page = v;
+      // an empty folder that nothing opens any more goes, such as the one just made
+      if (old && old !== curPage() && !Object.keys(old.keys).length && !allKeys().some((o) => opens(o.key, old.name))) removeFolders(new Set([old.name]));
+    });
+  } }, exists ? null : el("option", { value: name, selected: true }, `${name} (no such folder)`),
+    others.map((n) => el("option", { value: n, selected: n === name }, n)), el("option", { value: "" }, "A new, empty folder"));
+  const input = el("input", { type: "text", id: "folder-name", value: name, maxLength: 40, spellcheck: false,
+    oninput: (e) => {
+      const from = folderOf(keyAt(pos)), v = e.target.value.trim(), index = doc.data.pages.findIndex((p) => p.name === from);
+      const problem = v === from ? null : pageNameProblem(v, index);
+      error.textContent = problem || "";
+      if (problem || v === from) return;
+      setPageName(index, v, { tag: "folder-name", inspector: false });
+      // in place, so that a click on another button isn't lost to a redrawn panel
+      const option = [...pick.options].find((o) => o.value === from);
+      if (option) option.value = option.textContent = v;
+      $("key-label").placeholder = v;
+    },
+    onchange: (e) => { e.target.value = folderOf(keyAt(pos)); error.textContent = ""; },
+    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); $("open-folder").focus(); } } });
+  return [
+    exists ? el("div", { class: "field" }, el("label", { htmlFor: "folder-name" }, "Folder name"), input, error) : null,
+    iconField,
+    el("div", { class: "help" }, get(false)?.show === "inside" ? "The icon isn't shown while the key shows small pictures."
+      : "This picture tells you what is inside. Pick one that fits, such as a leaf or a bell."),
+    renderFields(kind.fields.filter((f) => f.name === "show"), get, "f"),
+    others.length > 1 || !exists ? el("div", { class: "field" }, el("label", { htmlFor: "folder-pick" }, "Which folder it opens"), pick) : null,
+  ];
+}
+
+function updateKeyProblem() {
+  const box = $("keyproblem");
+  if (!box) return;
+  const list = sel ? problemsFor(sel) : [];
+  box.hidden = !list.length;
+  box.textContent = list.join(" ");
+}
+
+async function tryIt(button) {
+  const key = keyAt(sel);
+  if (!key) return;
+  button.disabled = true;
+  try {
+    await api("POST", "/api/run", { action: key.action, settings: key.settings || {} });
+    toast(`Ran "${keyName(key)}".`);
+  } catch (e) { fail(e); }
+  button.disabled = false;
+  pollSoon();
+}
+async function pressKey(pos) {
+  if (!await flush()) return;
+  try {
+    await api("POST", "/api/press", { key: pos.n, page: curPage().name });
+    pollSoon();
+  } catch (e) { fail(e); }
+}
+
+function keyPanel(pos) {
+  const key = keyAt(pos), kind = actionOf(key.action);
+  const get = (create) => { const k = keyAt(pos); return create ? (k.settings ||= {}) : k?.settings; };
+  const setLook = (name, v, rerender = true) => edit(() => {
+    const k = keyAt(pos);
+    if (v === undefined) delete k[name];
+    else k[name] = v;
+  }, { tag: `${posId(pos)}-${name}`, inspector: rerender });
+  const folder = folderOf(key), automatic = folder !== null || key.action === "page";
+  const iconField = el("div", { class: "field", role: "group", "aria-label": "Icon" }, el("span", { class: "title" }, "Icon"), el("div", {},
+    el("button", { type: "button", id: "key-icon", class: "row", "aria-label": `Icon: ${key.icon === "" ? "none" : key.icon || "automatic"}. Change`,
+      onclick: () => pickIcon(keyAt(pos)?.icon, (v) => setLook("icon", v)) },
+      el("span", { class: "row" }, tile(key.icon === "" ? null : key.icon || kind?.icon), key.icon === "" ? "No icon" : key.icon || "Automatic"))));
+  const out = [
+    el("div", { class: "row" }, kind ? tile(kind.icon, kind.color) : null,
+      el("div", { class: "grow" }, el("h2", {}, kind?.name || key.action), el("div", { class: "help" }, posName(pos)))),
+    kind ? el("div", { class: "dim" }, kind.description) : null,
+    el("div", { class: "alert", id: "keyproblem", role: "alert", hidden: true }),
+    el("div", { class: "row wrap" },
+      folder === null
+        ? el("button", { type: "button", id: "tryit", class: "primary", title: "Run it now, without pressing the key", onclick: (e) => tryIt(e.currentTarget) }, "Try it")
+        : el("button", { type: "button", id: "open-folder", class: "primary", disabled: !isFolder(folder), title: "Or double-click the key",
+          onclick: () => openFolder(folder, true) }, "Open folder"),
+      pos.side ? null : el("button", { type: "button", id: "press", title: "Press the real key", onclick: () => pressKey(pos) }, "Press"),
+      el("span", { class: "grow" }),
+      el("button", { type: "button", id: "change-action", onclick: () => chooseAction("Change what this does", (a) => a.alone && (!pos.side || a.side), (id) => {
+        if (id === keyAt(pos)?.action) return;
+        if (id === "folder") return newFolder(pos, { change: true });
+        edit(() => { const k = keyAt(pos); k.action = id; k.settings = {}; });
+      }) }, "Change action...")),
+    pos.side ? null : everyBox(pos),
+    el("hr"),
+    folder !== null && kind ? [folderPanel(pos, kind, iconField, get), el("hr")] : null,
+    el("div", { class: "field" }, el("label", { htmlFor: "key-label" }, "Label"),
+      el("input", { type: "text", id: "key-label", value: key.label ?? "",
+        placeholder: !automatic ? "Automatic" : key.label === "" ? "No label" : autoLabel(key) || "Automatic",
+        oninput: (e) => setLook("label", e.target.value || undefined, false) }),
+      automatic && key.label === "" ? el("div", {}, el("button", { type: "button", id: "label-auto", onclick: () => setLook("label", undefined) }, "Use the automatic label")) : null),
+    folder !== null ? null : iconField,
+    el("div", { class: "field", role: "group", "aria-label": "Colour" }, el("span", { class: "title" }, "Colour"),
+      colourInput(key.color, kind?.color, setLook)),
+    el("hr"),
+  ];
+  if (!kind) {
+    out.push(el("div", { class: "alert" }, `There is no action "${key.action}". Its plug-in may be missing: see Settings.`),
+      el("pre", { class: "help" }, JSON.stringify(key.settings || {}, null, 2)));
+  } else {
+    const unknown = Object.keys(key.settings || {}).filter((n) => !kind.fields.some((f) => f.name === n));
+    if (unknown.length) out.push(el("div", { class: "alert" }, `This key has settings this action doesn't know: ${unknown.join(", ")}. `,
+      el("button", { type: "button", onclick: () => edit(() => { for (const n of unknown) delete keyAt(pos).settings[n]; }) }, "Remove them")));
+    if (folder === null) out.push(...renderFields(kind.fields, get, "f"), el("hr"));
+  }
+  const elsewhere = doc.data.pages.map((p, i) => [p, i]).filter(([p, i]) => i !== pageIndex && fitsIn(key, p.name));
+  out.push(el("div", { class: "row wrap" },
+    el("button", { type: "button", id: "key-copy", title: "Ctrl+C", onclick: () => copyKey(pos) }, "Copy"),
+    clipboard ? el("button", { type: "button", id: "key-paste", title: "Ctrl+V", onclick: () => pasteKey(pos) }, "Paste") : null,
+    el("button", { type: "button", id: "key-duplicate", title: "Ctrl+D", onclick: () => duplicateKey(pos) }, "Duplicate"),
+    el("button", { type: "button", id: "key-clear", class: "danger", title: "Delete key", onclick: () => clearKey(pos) }, "Clear"),
+    pos.side ? null : el("button", { type: "button", id: "key-wrap", title: "This key becomes a folder, with the key as the first one inside",
+      onclick: () => newFolder(pos, { inside: keyAt(pos), change: true }) }, "Put in a new folder"),
+    !pos.side && !shared(pos) && elsewhere.length ? el("select", { id: "key-move", "aria-label": "Move to another page",
+      onchange: (e) => { if (e.target.value !== "") moveKeyToPage(pos, Number(e.target.value)); } },
+      el("option", { value: "" }, "Move to page..."), elsewhere.map(([p, i]) => el("option", { value: String(i) }, p.folder ? `Folder: ${p.name}` : p.name))) : null));
+  queueMicrotask(updateKeyProblem);
+  return out;
+}
+
+function colourInput(color, usual, setLook) {
+  const now = (color || "").toUpperCase();
+  return el("div", { class: "swatches" },
+    el("button", { type: "button", id: "colour-auto", "aria-pressed": String(!color), onclick: () => setLook("color", undefined) }, "Automatic"),
+    SWATCHES.map((c, i) => {
+      const b = el("button", { type: "button", id: `colour-${i}`, class: "sw", "aria-label": `Colour ${c}`, "aria-pressed": String(now === c), onclick: () => setLook("color", c) });
+      b.style.background = c;
+      return b;
+    }),
+    el("input", { type: "color", id: "colour-any", title: "Any colour", "aria-label": "Any colour",
+      value: (/^#[0-9a-f]{6}$/i.test(color || usual || "") ? color || usual : "#888888").toLowerCase(),
+      oninput: (e) => setLook("color", e.target.value.toUpperCase(), false) }));
+}
+
+function pickIcon(current, chosen) {
+  const choose = (name) => { box.close_(); chosen(name); };
+  // the built-in pictures and your own first, then those of each pack ("Pack/name")
+  const groups = new Map([["", []]]);
+  for (const name of lib.icons) {
+    const pack = name.includes("/") ? name.slice(0, name.indexOf("/")) : "";
+    if (!groups.has(pack)) groups.set(pack, []);
+    groups.get(pack).push(name);
+  }
+  const buttons = [];
+  const sections = [...groups].filter(([, names]) => names.length).map(([pack, names]) => {
+    const own = names.map((name) => {
+      const button = el("button", { type: "button", title: name, "aria-label": name, "aria-pressed": String(current === name), tabIndex: -1,
+        onclick: () => choose(name) }, el("img", { alt: "" }));
+      buttons.push(button);
+      return button;
+    });
+    return el("div", {}, groups.size > 1 ? el("h3", {}, pack || "Built in and your own") : null, el("div", { class: "icons" }, own));
+  });
+  const shown = () => buttons.filter((b) => !b.hidden && !b.closest("[hidden]"));
+  // one stop for the Tab key; the arrows move among the pictures
+  const stop = (button) => { for (const b of buttons) b.tabIndex = b === button ? 0 : -1; };
+  const none = el("div", { class: "help", hidden: true }, "Nothing matches.");
+  const search = el("input", { type: "search", id: "icon-search", placeholder: "Search pictures", "aria-label": "Search pictures",
+    oninput: () => {
+      const w = words(search.value);
+      for (const b of buttons) b.hidden = !w.every((x) => b.title.toLowerCase().includes(x));
+      for (const section of sections) section.hidden = [...section.lastChild.children].every((b) => b.hidden);
+      none.hidden = !!shown().length;
+      stop(shown()[0]);
+    },
+    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); if (search.value.trim()) shown()[0]?.click(); } } });
+  const list = el("div", { class: "iconlist", onfocusin: (e) => { if (buttons.includes(e.target)) stop(e.target); },
+    onkeydown: (e) => {
+      const all = shown(), i = all.indexOf(document.activeElement);
+      if (i < 0 || !e.key.startsWith("Arrow")) return;
+      e.preventDefault();
+      let next = all[i + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0)];
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        const way = e.key === "ArrowDown" ? 1 : -1, here = all[i].getBoundingClientRect();
+        // the nearest picture in the next row that way, also across the headings
+        for (let j = i + way; all[j]; j += way) {
+          const r = all[j].getBoundingClientRect();
+          if ((r.y - here.y) * way < 1) continue;
+          if (next !== all[i] && Math.abs(r.y - next.getBoundingClientRect().y) > 1) break;
+          if (next === all[i] || Math.abs(r.x - here.x) < Math.abs(next.getBoundingClientRect().x - here.x)) next = all[j];
+        }
+      }
+      next?.focus();
+    } }, sections);
+  const box = openDialog("Choose an icon", [
+    el("div", { class: "row wrap" },
+      el("button", { type: "button", "aria-pressed": String(current === undefined), onclick: () => choose(undefined) }, "Automatic"),
+      el("button", { type: "button", "aria-pressed": String(current === ""), onclick: () => choose("") }, "No icon"),
+      el("span", { class: "grow" }),
+      el("button", { type: "button", id: "icon-upload", onclick: () => { iconChosen = choose; $("iconfile").click(); } }, "Upload a picture...")),
+    search, list, none,
+    el("div", { class: "help" }, "Icons are drawn in the key's colour, so a white shape on a see-through background (PNG) looks best."),
+  ], [["Cancel", null]], { onclose: () => seen.disconnect() });
+  // a pack can bring hundreds of pictures: each is fetched when it scrolls into view
+  const seen = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      seen.unobserve(target);
+      iconUrl(target.title).then((url) => { if (url) target.firstChild.src = url; });
+    }
+  }, { root: box.querySelector(".content"), rootMargin: "120px" });
+  for (const b of buttons) seen.observe(b);
+  stop(buttons.find((b) => b.title === current) || buttons[0]);
+  search.focus();
+}
+let iconChosen = null;
+async function uploadIcon(file) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const canvas = el("canvas", { width: 192, height: 192 });
+    const scale = Math.min(192 / bitmap.width, 192 / bitmap.height);
+    canvas.getContext("2d").drawImage(bitmap, (192 - bitmap.width * scale) / 2, (192 - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale);
+    const png = await new Promise((done) => canvas.toBlob(done, "image/png"));
+    const base = file.name.normalize("NFC").replace(/\.[^.]*$/, "").toLowerCase().replace(/[^\p{L}\p{N} _-]+/gu, " ").replace(/ +/g, " ").slice(0, 40).replace(/^[ _-]+|[ _-]+$/g, "") || "picture";
+    let name = base;
+    for (let i = 2; lib.icons.includes(name); i++) name = `${base}-${i}`;
+    await api("PUT", `/api/icons/${encodeURIComponent(name)}.png`, png, { raw: true });
+    await refreshLibrary();
+    iconChosen?.(name);
+  } catch (e) {
+    toast(e.status !== undefined ? e.message : `${file.name} can't be read as a picture.`, true);
+  }
+}
+
+// ---- sounds -------------------------------------------------------------------------------------------------
+let playingHere = null;    // {file, audio}: one preview at a time, on this PC, in the browser
+
+function formatSeconds(s) {
+  if (s === null || s === undefined) return "";
+  return s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
+}
+function showPreviewState() {
+  for (const b of document.querySelectorAll("[data-sound]")) {
+    const on = playingHere?.file === b.dataset.sound;
+    if (b.getAttribute("aria-pressed") === String(on)) continue;
+    b.setAttribute("aria-pressed", String(on));
+    b.replaceChildren(svg(on ? "stop" : "play"));
+  }
+}
+function stopPreview() {
+  playingHere?.audio?.pause();
+  if (playingHere?.url) URL.revokeObjectURL(playingHere.url);
+  playingHere = null;
+  showPreviewState();
+}
+async function playPreview(file) {
+  const same = playingHere?.file === file;
+  stopPreview();
+  if (same) return;
+  const mine = playingHere = { file };
+  showPreviewState();
+  try {
+    const blob = await api("GET", `/api/sounds/${enc(file)}`, undefined, { blob: true });
+    if (playingHere !== mine) return;
+    mine.url = URL.createObjectURL(blob);
+    mine.audio = new Audio(mine.url);
+    mine.audio.onended = () => { if (playingHere === mine) stopPreview(); };
+    await mine.audio.play();
+  } catch (e) {
+    if (playingHere === mine) { stopPreview(); toast(e.status !== undefined ? e.message : "This browser can't play that file.", true); }
+  }
+}
+const playButton = (file) => el("button", { type: "button", class: "square quiet", "data-sound": file, "aria-pressed": String(playingHere?.file === file),
+  "aria-label": `Listen to ${soundOf(file)?.name || file} on this PC`, title: "Listen on this PC", onclick: (e) => { e.preventDefault(); playPreview(file); } },
+  svg(playingHere?.file === file ? "stop" : "play"));
+
+function renderSounds() {
+  const w = words($("soundsearch").value);
+  const found = lib.sounds.filter((s) => w.every((x) => `${s.name} ${s.file}`.toLowerCase().includes(x)));
+  found.sort((a, b) => a.folder.localeCompare(b.folder) || a.name.localeCompare(b.name));
+  const out = [];
+  let folder = null;
+  for (const s of found) {
+    if (s.folder !== folder) { folder = s.folder; out.push(el("h3", {}, folder || "Sounds")); }
+    out.push(el("div", { class: "item", draggable: !s.error, title: s.error || s.file,
+      ondragstart: (e) => { drag = { type: "sound", file: s.file }; e.dataTransfer.setData("text/plain", s.name); e.dataTransfer.effectAllowed = "copy"; },
+      ondragend: () => { drag = null; } },
+      el("button", { type: "button", class: "pick", disabled: !!s.error, onclick: () => {
+        if (!sel || sel.side || keyAt(sel) && !localHere()) return toast("Click an empty key first, or drag the sound onto a key.");
+        place(sel, soundKey(s));
+      } }, tile(s.icon), el("span", { class: "name" }, s.name, s.error ? el("div", { class: "err" }, "Can't be played") : null),
+        el("span", { class: "len" }, formatSeconds(s.seconds))),
+      s.error ? null : playButton(s.file)));
+  }
+  if (!lib.sounds.length) out.push(el("div", { class: "empty-note" }, el("b", {}, "No sounds yet"),
+    "Drag mp3, wav, ogg or flac files here from Explorer, or use the button above."));
+  else if (!found.length) out.push(el("div", { class: "empty-note" }, "Nothing matches."));
+  fill($("soundlist"), out);
+}
+
+let uploads = Promise.resolve();
+function addFiles(files) {
+  showSide("sounds");
+  uploads = uploads.catch(() => {}).then(async () => {
+    const box = $("upload");
+    box.hidden = false;
+    fill(box);
+    const added = new Set();
+    for (const file of files) {
+      const line = el("div", {}, file.name);
+      box.append(line);
+      const ext = (/\.[^.]*$/.exec(file.name) || [""])[0].toLowerCase();
+      const problem = (text) => { line.className = "err"; line.textContent = text.startsWith(file.name) ? text : `${file.name}: ${text}`; };
+      if (!AUDIO_TYPES.includes(ext)) { problem("not a supported type. Use mp3, wav, ogg or flac."); continue; }
+      const bar = el("progress", { max: 1, value: 0, "aria-label": `Adding ${file.name}` });
+      line.append(bar);
+      try {
+        await sendFile(`/api/sounds/${encodeURIComponent(file.name)}`, file, (part) => { bar.value = part; });
+        line.textContent = `Added ${file.name}`;
+        added.add(file.name);
+      } catch (e) {
+        problem(e.status === 409 ? "there is already a sound with that name. Rename the file and add it again." : e.message);
+      }
+    }
+    if (added.size) await refreshLibrary();
+    if (!box.querySelector(".err")) setTimeout(() => { box.hidden = true; }, 2500);
+    else box.append(el("button", { type: "button", onclick: () => { box.hidden = true; } }, "OK"));
+    return added;
+  });
+  return uploads;
+}
+/* XMLHttpRequest, because fetch can't tell how far an upload has got. */
+const sendFile = (url, file, progress) => new Promise((done, failed) => {
+  const request = new XMLHttpRequest();
+  request.open("PUT", url);
+  request.setRequestHeader("X-Token", token);
+  request.upload.onprogress = (e) => { if (e.lengthComputable) progress(e.loaded / e.total); };
+  request.onload = () => {
+    if (request.status < 300) {
+      try { return done(JSON.parse(request.responseText)); } catch { return done({}); }
+    }
+    let message = `Error ${request.status}`;
+    try { message = JSON.parse(request.responseText).error || message; } catch { /* not JSON */ }
+    failed(Object.assign(new Error(message), { status: request.status }));
+  };
+  request.onerror = () => failed(Object.assign(new Error("Can't reach the soundboard."), { status: 0 }));
+  request.send(file);
+});
+
+// ---- status -------------------------------------------------------------------------------------------------
+let bannerSignature = "", seenErrors = null;
+
+function renderBanners() {
+  const list = [];
+  const deck = state?.deck;
+  if (!online) list.push(["bad", "Can't reach the soundboard. Trying again..." + (dirty() ? " Your changes are kept here and saved as soon as it answers." : " Start it from the Start menu if it was closed.")]);
+  else if (saveError) list.push(["bad", `Your changes are not saved: ${saveError}`, "Try again", () => { saveError = null; save(); }]);
+  if (online && state?.layoutProblem) list.push(["bad", `This layout has a problem: ${state.layoutProblem}`]);
+  if (online && deck && !deck.connected) list.push(["", "The deck isn't connected. You can still set everything up and try it here." + (deck.problem ? ` Reason: ${deck.problem}` : "")]);
+  else if (online && deck?.problem) list.push(["", deck.problem]);
+  const signature = JSON.stringify(list.map((x) => x.slice(0, 3)));
+  if (signature === bannerSignature) return;
+  bannerSignature = signature;
+  fill($("banners"), list.map(([kind, text, button, run]) => el("div", { class: kind, role: kind ? "alert" : "status" },
+    el("span", { class: "grow" }, text), button ? el("button", { type: "button", onclick: run }, button) : null)));
+}
+
+function renderStatus() {
+  const chip = $("deckchip"), deck = state?.deck;
+  const [text, kind] = !online ? ["No connection", "warn"] : !deck ? ["Connecting", "off"] : !deck.connected ? ["Deck not connected", "off"]
+    : deck.off ? ["Deck screen off", "warn"] : ["Deck connected", ""];
+  chip.textContent = text;
+  chip.className = `chip ${kind}`;
+  chip.title = deck?.name || "";
+  renderBanners();
+  if (online && state) {
+    const now = (state.errors || []).map((e) => `${e.time} ${e.text}`);
+    if (seenErrors) for (const [i, line] of now.entries()) if (!seenErrors.has(line)) toast(state.errors[i].text, true);
+    seenErrors = new Set(now);
+  }
+  if (doc && state) {
+    renderUnder();
+    renderProblems();
+    updateKeyProblem();
+  }
+}
+
+let playingSignature = "";
+function renderPlaying() {
+  const list = state?.playing || [];
+  const signature = JSON.stringify(list.map((p) => [p.id, p.label, p.speakers, p.loop]));
+  if (signature === playingSignature) return;
+  playingSignature = signature;
+  fill($("playing"), list.length ? list.map((p) => el("span", {},
+    `${p.label || "Sound"}${p.loop ? " (repeats)" : ""}`, el("span", { class: "dim small" }, (p.speakers || []).map(speakerLabel).join(", ")),
+    iconButton("x", `Stop ${p.label || "sound"}`, () => stop(p.id)))) : el("span", { class: "dim small", style: "background:none;padding:0" }, "Nothing"));
+}
+async function stop(id) {
+  if (!id) stopPreview();
+  try { await api("POST", "/api/stop", id ? { id } : {}); pollSoon(); } catch (e) { fail(e); }
+}
+
+// ---- speakers and settings ----------------------------------------------------------------------------------
+let speakerDialog = null;
+let configQueue = Promise.resolve(), configTimer = null;
+const configPatch = {};
+
+/* Settings apply at once. Quick changes (a slider) are bundled. */
+function setConfig(patch, delay = 300) {
+  Object.assign(cfg, patch);
+  Object.assign(configPatch, patch);
+  clearTimeout(configTimer);
+  configTimer = setTimeout(() => {
+    const sent = clone(configPatch);
+    for (const k of Object.keys(configPatch)) delete configPatch[k];
+    configQueue = configQueue.then(async () => {
+      try {
+        await api("PUT", "/api/config", sent);
+        if (sent.speakers || sent.defaultSpeaker) await refreshLibrary();
+      } catch (e) {
+        fail(e);
+        cfg = await api("GET", "/api/config").catch(() => cfg);
+        speakerDialog?.draw();
+      }
+    });
+  }, delay);
+}
+
+const stateText = (name) => {
+  const s = state?.speakers?.[name]?.state || "idle";
+  return s === "streaming" ? "Playing" : s === "connecting" ? "Connecting..." : s === "idle" ? "Ready" : s.replace(/^error:\s*/, "Problem: ");
+};
+async function testSpeaker(name) {
+  try {
+    await api("POST", "/api/test", { speaker: name }, { timeout: 30000 });
+    toast(`Sent a ding to ${speakerLabel(name)}.`);
+  } catch (e) { fail(e); }
+}
+
+async function openSpeakers() {
+  if (speakerDialog) return;
+  try { cfg = await api("GET", "/api/config"); } catch (e) { return fail(e); }
+  const body = el("div", { class: "col" }), found = el("div", { class: "col" });
+  const draw = () => {
+    const names = Object.keys(cfg.speakers);
+    const rows = ["local", ...names].map((name, i) => {
+      const sp = cfg.speakers[name];
+      const radio = el("input", { type: "radio", name: "default-speaker", checked: cfg.defaultSpeaker === name, "aria-label": `Make ${speakerLabel(name)} the default`,
+        onchange: () => setConfig({ defaultSpeaker: name }, 0) });
+      const volume = name === "local" ? cfg.localVolume ?? 100 : sp.volume ?? 40;
+      const value = el("span", { class: "dim small" }, `${volume}%`);
+      return el("tr", {},
+        el("td", {}, el("label", { class: "check", title: "Default speaker" }, radio, el("span", {}, el("b", {}, speakerLabel(name)),
+          el("div", { class: "help", "data-speaker": name }, stateText(name))))),
+        el("td", { style: "width:45%" }, el("div", { class: "row" }, el("input", { type: "range", min: 0, max: 100, value: volume, class: "grow",
+          "aria-label": `Volume of ${speakerLabel(name)}`, oninput: (e) => {
+            const v = Number(e.target.value);
+            value.textContent = `${v}%`;
+            setConfig(name === "local" ? { localVolume: v } : { speakers: { ...cfg.speakers, [name]: { ...cfg.speakers[name], volume: v } } });
+          } }), value)),
+        el("td", { style: "white-space:nowrap;text-align:right" },
+          el("button", { type: "button", "aria-label": `Play a test sound on ${speakerLabel(name)}`, onclick: () => testSpeaker(name) }, "Test"), " ",
+          sp ? iconButton("trash", `Remove ${name}`, async () => {
+            if (!await ask("Remove speaker", `Remove "${name}" from the soundboard? Keys that play on it will show a problem.`, "Remove", "danger")) return;
+            const speakers = { ...cfg.speakers };
+            delete speakers[name];
+            setConfig(cfg.defaultSpeaker === name || cfg.defaultSpeaker === "random" && !Object.keys(speakers).length
+              ? { speakers, defaultSpeaker: "local" } : { speakers }, 0);
+            draw();
+          }) : null));
+    });
+    fill(body,
+      el("div", { class: "help" }, "The dot marks the default speaker: sounds play there unless a key says otherwise."),
+      el("table", {}, el("tbody", {}, rows)),
+      el("label", { class: "check" }, el("input", { type: "radio", name: "default-speaker", checked: cfg.defaultSpeaker === "random", disabled: !names.length,
+        onchange: () => setConfig({ defaultSpeaker: "random" }, 0) }), "Default: a random speaker each time"));
+  };
+  const find = el("button", { type: "button", id: "findspeakers", onclick: async () => {
+    find.disabled = true;
+    fill(found, el("div", {}, "Looking for speakers... this takes a few seconds."), el("progress", { "aria-label": "Looking for speakers" }));
+    try {
+      const reply = await api("POST", "/api/speakers/find", {}, { timeout: 60000 });
+      const fresh = reply.found.filter((s) => !(s.name in cfg.speakers));
+      fill(found, fresh.length ? fresh.map((s) => el("div", { class: "row" }, el("span", { class: "grow" }, s.name, el("span", { class: "help" }, `  ${s.model || ""}`)),
+        el("button", { type: "button", "aria-label": `Add ${s.name}`, onclick: (e) => {
+          setConfig({ speakers: { ...cfg.speakers, [s.name]: { volume: 40 } } }, 0);
+          e.target.textContent = "Added";
+          e.target.disabled = true;
+          draw();
+        } }, "Add")))
+        : el("div", {}, reply.found.length ? "No new speakers: you have them all." : "No speakers found. Are they on, and on the same network as this PC?"));
+    } catch (e) { fill(found, el("div", { class: "err" }, e.message)); }
+    find.disabled = false;
+  } }, "Find speakers");
+  draw();
+  openDialog("Speakers", [body, el("hr"), el("div", {}, find), found], [["Done", null, "primary"]], { onclose: () => { speakerDialog = null; } });
+  speakerDialog = { draw, refresh: () => { for (const n of body.querySelectorAll("[data-speaker]")) n.textContent = stateText(n.dataset.speaker); } };
+}
+
+async function openSettings() {
+  try { cfg = await api("GET", "/api/config"); setActions(await api("GET", "/api/actions")); } catch (e) { return fail(e); }
+  const number = (name, label, help, min, max, unit) => {
+    const error = el("div", { class: "err", role: "alert" });
+    return el("div", { class: "field" }, el("label", { htmlFor: `cfg-${name}` }, label),
+      el("div", { class: "row" }, el("input", { type: "number", id: `cfg-${name}`, min, max, value: cfg[name], onchange: (e) => {
+        const v = e.target.valueAsNumber;
+        error.textContent = v >= min && v <= max ? "" : `Use a number from ${min} to ${max}.`;
+        if (!error.textContent) setConfig({ [name]: v }, 0);
+      } }), el("span", { class: "dim" }, unit)), error, el("div", { class: "help" }, help));
+  };
+  const shown = el("span", { class: "dim" }, `${cfg.brightness}%`);
+  const plugins = el("div", { class: "col" });
+  const drawPlugins = () => {
+    const groups = new Map();
+    for (const a of actions.values()) if (a.id.includes(".")) {
+      const plugin = a.id.split(".")[0];
+      groups.set(plugin, [...(groups.get(plugin) || []), a.name]);
+    }
+    fill(plugins,
+      [...groups].map(([name, list]) => el("div", {}, el("b", {}, name), el("span", { class: "help" }, `  ${list.join(", ")}`))),
+      pluginProblems.map((p) => el("div", { class: "alert" }, `${p.plugin}: ${p.message}`)),
+      !groups.size && !pluginProblems.length ? el("div", { class: "dim" }, "No plug-ins. A plug-in is a folder in the plugins folder.") : null);
+  };
+  drawPlugins();
+  openDialog("Settings", [
+    el("div", { class: "field" }, el("label", { htmlFor: "cfg-brightness" }, "Deck brightness"),
+      el("div", { class: "row" }, el("input", { type: "range", id: "cfg-brightness", min: 1, max: 100, value: cfg.brightness, class: "grow",
+        oninput: (e) => { shown.textContent = `${e.target.value}%`; setConfig({ brightness: Number(e.target.value) }); } }), shown)),
+    number("deckOffMinutes", "Turn the deck's screen off after", "0 keeps it on. Pressing a key wakes it.", 0, 1440, "minutes"),
+    number("latencyMs", "Speaker delay (latency)", "How far ahead sound is sent to speakers. Higher is steadier, lower reacts faster.", 250, 2000, "ms"),
+    number("idleMinutes", "Let go of speakers after", "Minutes without sound before the connection to a speaker is closed. 0 keeps it open.", 0, 1440, "minutes"),
+    el("hr"), el("h3", {}, "Plug-ins"), plugins,
+    el("div", {}, el("button", { type: "button", id: "reloadplugins", onclick: async (e) => {
+      const button = e.target;
+      button.disabled = true;
+      try { setActions(await api("POST", "/api/plugins/reload", {})); drawPlugins(); toast("Plug-ins reloaded."); pollSoon(); }
+      catch (err) { fail(err); }
+      button.disabled = false;
+    } }, "Reload plug-ins")),
+  ], [["Done", null, "primary"]]);
+}
+
+// ---- layouts ------------------------------------------------------------------------------------------------
+const LAYOUT_NAME = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,59}$/;
+const taken = (name) => layouts.some((n) => n.toLowerCase() === name.toLowerCase());
+const layoutNameProblem = (name) => !LAYOUT_NAME.test(name) ? "Use letters, digits, spaces, - and _ (start with a letter or digit)."
+  : taken(name) ? "There is already a layout with that name." : null;
+function freeLayoutName(base) {
+  base = base.replace(/[^A-Za-z0-9 _-]+/g, " ").replace(/^[^A-Za-z0-9]+/, "").trim().slice(0, 50) || "layout";
+  let name = base;
+  for (let i = 2; taken(name); i++) name = `${base} ${i}`;
+  return name;
+}
+
+function renderLayouts() {
+  const list = doc && !layouts.includes(doc.name) ? [...layouts, doc.name] : layouts;
+  fill($("layout"), list.map((n) => el("option", { value: n, selected: n === doc?.name }, n)));
+  $("layout").selectedIndex = list.indexOf(doc?.name);
+}
+
+/* Runs a change to the layout files without the poll getting in between. */
+async function filing(work) {
+  if (switching) return;
+  if (!await flush()) return renderLayouts();
+  switching = true;
+  try { await work(); }
+  catch (e) { fail(e); }
+  finally {
+    switching = false;
+    await refreshLayouts().catch(fail);
+    pollSoon();
+  }
+}
+const layoutUrl = (name) => `/api/layouts/${encodeURIComponent(name)}`;
+async function useLayout(name) {
+  await api("POST", `${layoutUrl(name)}/activate`, {});
+  sel = null;
+  await load(name);
+  seenLayoutRev = null;
+}
+const switchLayout = (name) => filing(() => useLayout(name));
+
+function emptyLayout() {
+  const side = {};
+  ["now-playing", "page-name", "clock"].forEach((id, i) => { if (actions.has(id)) side[i + 1] = { action: id }; });
+  return { pages: [{ name: "Main", keys: {} }], side };
+}
+async function newLayout() {
+  const name = await askText("New layout", "Name", freeLayoutName("My layout"), layoutNameProblem);
+  if (name) filing(async () => { await api("PUT", layoutUrl(name), { data: emptyLayout(), rev: null }); await useLayout(name); });
+}
+async function duplicateLayout() {
+  const name = await askText("Duplicate layout", "Name of the copy", freeLayoutName(`${doc.name} copy`), layoutNameProblem);
+  if (name) filing(async () => { await api("PUT", layoutUrl(name), { data: doc.data, rev: null }); await useLayout(name); });
+}
+async function renameLayout() {
+  const old = doc.name;
+  const name = await askText("Rename layout", "New name", old, (v) => v !== old && v.toLowerCase() === old.toLowerCase() ? null : v === old ? null : layoutNameProblem(v));
+  if (!name || name === old) return;
+  filing(async () => {
+    const data = doc.data;
+    const write = async (to, from) => {
+      await api("PUT", layoutUrl(to), { data, rev: null });
+      await api("POST", `${layoutUrl(to)}/activate`, {});
+      await api("DELETE", layoutUrl(from));
+    };
+    // Windows file names ignore capitals, so changing only those has to go by way of another name
+    if (name.toLowerCase() === old.toLowerCase()) {
+      const temp = freeLayoutName(`${old} renaming`);
+      await write(temp, old);
+      await write(name, temp);
+    } else await write(name, old);
+    await load(name, false);
+    seenLayoutRev = null;
+  });
+}
+async function deleteLayout() {
+  const old = doc.name, other = layouts.find((n) => n !== old);
+  if (!other || !await ask("Delete layout", `Delete the layout "${old}"? This can't be undone. The deck switches to "${other}".`, "Delete layout", "danger")) return;
+  filing(async () => {
+    await useLayout(other);
+    await api("DELETE", layoutUrl(old));
+    toast(`Deleted "${old}".`);
+  });
+}
+function download(name, blob) {
+  const url = URL.createObjectURL(blob);
+  el("a", { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function exportLayout() { download(`${doc.name}.json`, new Blob([JSON.stringify(doc.data, null, 2) + "\n"], { type: "application/json" })); }
+async function exportPack() {
+  const name = doc.name;
+  if (!await flush()) return toast("Your last change isn't saved yet, so the pack can't be made.", true);
+  try {
+    toast("Making the pack...");
+    download(`${name}.zip`, await api("GET", `/api/packs/${encodeURIComponent(name)}`, undefined, { blob: true, timeout: 600000 }));
+  } catch (e) { fail(e); }
+}
+function exportDialog() {
+  const found = risks(doc.data);
+  const choice = (id, text, checked) => el("label", { class: "check" },
+    el("input", { type: "radio", name: "export", id, checked, onchange: () => { for (const node of packOnly) node.hidden = !$("export-pack").checked; } }), text);
+  const packOnly = [el("div", { class: "help" }, "Speakers you've named become the default speaker. Sounds and pictures that come with the program aren't put in."),
+    el("div", {}, el("b", {}, "Only share sounds and pictures you are allowed to share."))];
+  openDialog("Export", [
+    el("div", { class: "col", role: "radiogroup", "aria-label": "What to export" },
+      choice("export-pack", "With its sounds and icons (a pack, .zip)", true),
+      choice("export-json", "Only the layout (.json)", false)),
+    packOnly[0],
+    el("div", { class: "alert" }, "The file holds everything on the keys, also typed text, commands and passwords in web requests."),
+    found.length ? el("div", { class: "col" }, el("b", {}, "This will be in it:"), riskList(found)) : null,
+    packOnly[1],
+  ], [["Cancel", null], ["Export", () => { if ($("export-pack").checked) exportPack(); else exportLayout(); }, "primary"]]);
+}
+
+/* What an imported layout could do to this PC, so it can be read before it is saved. */
+const RISKY = { command: "Runs a command", open: "Opens a program, file or address", type: "Types text", hotkey: "Presses keys",
+  "web-request": "Contacts a web address", media: "Presses a media button" };
+function risks(data) {
+  const found = [];
+  const look = (x, where) => {
+    if (Array.isArray(x)) return x.forEach((y) => look(y, where));
+    if (!x || typeof x !== "object") return;
+    const id = x.action;
+    if (typeof id === "string") {
+      const what = RISKY[id] || (id.includes(".") ? `Uses the plug-in action ${id}` : actions.has(id) ? null : `Uses an action this PC doesn't have: ${id}`);
+      const s = x.settings || {};
+      const detail = id === "command" ? s.command : id === "open" ? [s.target, s.arguments].filter(Boolean).join(" ") : id === "type" ? s.text
+        : id === "hotkey" ? s.keys : id === "web-request" ? [s.method, s.url, s.headers && JSON.stringify(s.headers), s.body].filter(Boolean).join(" ") : id === "media" ? s.button
+        : Object.keys(s).length ? JSON.stringify(s) : "";
+      if (what) found.push({ where, what, detail: String(detail ?? "") });
+    }
+    Object.values(x).forEach((y) => look(y, where));
+  };
+  for (const page of data.pages) for (const [n, key] of Object.entries(page.keys || {})) look(key, `${page.folder ? "Folder " : ""}${page.name}, key ${n}`);
+  for (const [n, key] of Object.entries(data.everyPage || {})) look(key, `Every page, key ${n}`);
+  for (const [n, key] of Object.entries(data.side || {})) look(key, `Side display ${n}`);
+  return found;
+}
+const riskList = (found) => el("ul", { id: "risks", class: "risks" }, found.map((r) => el("li", {}, el("b", {}, r.what), ` (${r.where})`,
+  el("div", { class: "help", style: "white-space:pre-wrap;overflow-wrap:anywhere;font-family:Consolas,monospace" }, r.detail))));
+/* What to read before a layout from somebody else is put to use. */
+function warnings(data, before) {
+  const found = risks(data);
+  return [el("div", { class: "alert" }, "A layout can contain commands and keystrokes that run on your PC. Only use layouts from people you trust."),
+    found.length ? el("div", { class: "col" }, el("b", {}, `Check ${found.length === 1 ? "this action" : `these ${found.length} actions`} ${before}:`), riskList(found))
+      : el("div", {}, "This one has no commands, keystrokes, web requests or plug-in actions.")];
+}
+async function importLayout(file) {
+  let data;
+  try {
+    if (file.size > 2_000_000) throw new Error();
+    data = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
+    if (!Array.isArray(data?.pages) || !data.pages.length || !data.pages.every((p) => p && typeof p === "object" && typeof p.name === "string")) throw new Error();
+  } catch { return toast(`${file.name} isn't a layout file.`, true); }
+  const name = el("input", { type: "text", id: "import-name", value: freeLayoutName(file.name.replace(/\.json$/i, "")) });
+  const error = el("div", { class: "err", role: "alert" });
+  const use = el("input", { type: "checkbox", checked: true });
+  openDialog("Import a layout", [
+    warnings(data, "before you save it"),
+    el("div", { class: "field" }, el("label", { htmlFor: "import-name" }, "Save it as"), name, error),
+    el("label", { class: "check" }, use, "Switch to it now"),
+  ], [["Cancel", null], ["Import", () => {
+    const n = name.value.trim(), problem = layoutNameProblem(n);
+    if (problem) { error.textContent = problem; return false; }
+    const now = use.checked;
+    filing(async () => {
+      await api("PUT", layoutUrl(n), { data, rev: null });
+      if (now) await useLayout(n);
+      toast(`Imported "${n}".`);
+    });
+  }, "primary"]]);
+}
+
+// ---- packs: a zip with sounds, pictures and layouts from somebody else. Every name in it is shown as text only. ----
+const PACK_NAME = /^[\p{L}\p{N}_][\p{L}\p{N}_ -]{0,49}$/u;
+/* The same name the program itself would make of a file name (pack.name_from). */
+function packNameFrom(file) {
+  const trim = (text) => text.replace(/^[ -]+|[ -]+$/g, "");
+  const stem = file.normalize("NFC").replace(/\.zip$/i, "").replace(/\s*\(\d+\)$/, "");
+  return trim([...trim(stem.replace(/[^\p{L}\p{N}_ -]+/gu, "-"))].slice(0, 50).join("")) || "Pack";
+}
+function packNameProblem(name) {
+  if (name.toLowerCase() === "demo") return '"demo" is taken by the sounds that come with the program. Pick another name.';
+  if ([...name].length > 50) return "At most 50 characters.";
+  if (name && !PACK_NAME.test(name)) return "Use letters, digits, spaces, - and _, and start with a letter or digit.";
+}
+async function uploadPack(file, name, replace) {
+  const bar = el("progress", { max: 1, value: 0, "aria-label": `Importing ${name}` });
+  const what = el("div", { role: "status" }, "Sending the file...");
+  let box = null;
+  const slow = setTimeout(() => { box = openDialog("Importing a pack", [what, bar], [], { stays: true }); }, 500);
+  try {
+    return await sendFile(`/api/packs/${encodeURIComponent(name)}${replace ? "?replace=1" : ""}`, file, (part) => {
+      bar.value = part;
+      if (part < 1) return;
+      what.textContent = "Unpacking and checking...";
+      bar.removeAttribute("value");
+    });
+  } finally {
+    clearTimeout(slow);
+    box?.close_();
+  }
+}
+let importingPack = false;
+async function importPack(file) {
+  if (importingPack) return;
+  importingPack = true;
+  try {
+    let name = packNameFrom(file.name), done = null;
+    while (!done) {
+      name = await askText("Import a pack", "Name for this pack", name, packNameProblem,
+        "Its sounds and pictures get a folder with this name. Nothing goes on the deck by itself.");
+      if (name === null) return;
+      try { done = await uploadPack(file, name, false); }
+      catch (e) {
+        if (e.status !== 409) throw e;
+        const how = await new Promise((answer) => openDialog("There already is a pack with this name",
+          [el("p", {}, `"${name}" is installed already. Replacing puts the new files over the old ones and deletes nothing. Its layouts are added again under a new name.`)],
+          [["Cancel", null], ["Use another name", "other"], ["Replace", "replace", "primary"]], { onclose: answer }));
+        if (!how) return;
+        if (how === "replace") done = await uploadPack(file, name, true);
+      }
+    }
+    clearPictures();          // replaced files keep their names
+    await refreshLibrary();
+    await refreshLayouts().catch(fail);
+    renderSounds();
+    render(true);
+    showPack(done);
+  } catch (e) {
+    openDialog("The pack wasn't imported", [el("p", { style: "overflow-wrap:anywhere" }, e.message)]);
+  } finally { importingPack = false; }
+}
+function showPack({ name, sounds, icons, layouts: added, unknownSpeakers = [], leftOut }) {
+  const counts = [[sounds, "sound"], [icons, "picture"], [added, "layout"]].filter(([list]) => list.length).map(([list, word]) => plural(list.length, word));
+  const where = [sounds.length && "the sounds are in the Sounds list", icons.length && "the pictures are in the icon picker"].filter(Boolean).join(" and ");
+  const box = openDialog("Pack imported", [
+    el("p", {}, `Installed from "${name}": ${counts.join(", ")}.`),
+    where ? el("div", { class: "help" }, `Under "${name}", ${where}.`) : null,
+    unknownSpeakers.length ? el("p", { id: "nospeakers", style: "overflow-wrap:anywhere" },
+      `You have no speaker called ${unknownSpeakers.join(", ")}: those keys use your default speaker.`) : null,
+    leftOut.length ? el("details", { id: "leftout", open: leftOut.length <= 3 }, el("summary", {}, `${plural(leftOut.length, "file")} left out`),
+      el("ul", { class: "risks" }, leftOut.map((x) => el("li", {}, el("b", {}, x.file), `: ${x.why}`)))) : null,
+    added.map((n) => el("button", { type: "button", "data-layout": n, onclick: () => lookAtLayout(n, box) }, `Look at "${n}" and use it`)),
+  ]);
+}
+/* The deck only switches to a layout from a pack after it has been read and confirmed. */
+async function lookAtLayout(name, parent) {
+  try {
+    const { data } = await api("GET", layoutUrl(name));
+    openDialog(`Layout "${name}"`, warnings(data, "before you use it"), [["Cancel", null], ["Use this layout", () => {
+      parent.close_();
+      filing(async () => { await useLayout(name); toast(`Now using "${name}".`); });
+    }, "primary"]]);
+  } catch (e) { fail(e); }
+}
+const importFile = (file) => /\.zip$/i.test(file.name) ? importPack(file) : importLayout(file);
+
+function layoutMenu() {
+  const none = !doc;
+  openMenu($("layoutmenu"), [
+    ["New layout...", newLayout],
+    ["Duplicate...", duplicateLayout, none],
+    ["Rename...", renameLayout, none],
+    ["Delete...", deleteLayout, none || layouts.length < 2, "You need at least one layout"],
+    ["Export...", exportDialog, none],
+    ["Import...", () => $("importfile").click()],
+  ]);
+}
+
+// ---- start --------------------------------------------------------------------------------------------------
+function showSide(which) {
+  for (const name of ["actions", "sounds"]) {
+    $(`tab-${name}`).setAttribute("aria-selected", String(name === which));
+    $(`tab-${name}`).tabIndex = name === which ? 0 : -1;
+    $(`panel-${name}`).hidden = name !== which;
+  }
+}
+
+const hasFiles = (e) => !!e.dataTransfer?.types.includes("Files");
+
+function start() {
+  const hash = decodeURIComponent(location.hash.slice(1));
+  if (hash) {
+    localStorage.setItem("soundboard.token", hash);
+    history.replaceState(null, "", location.pathname);
+  }
+  token = localStorage.getItem("soundboard.token") || "";
+  if (!token) return lock();
+  addEventListener("hashchange", () => { if (location.hash) location.reload(); });
+
+  buildDeck();
+  showSide("actions");
+  renderActionList();
+  for (const [id, icon] of [["layoutmenu", "more"], ["undo", "undo"], ["redo", "redo"]]) $(id).append(svg(icon));
+  renderUndo();
+
+  for (const name of ["actions", "sounds"]) {
+    $(`tab-${name}`).onclick = () => { showSide(name); if (name === "sounds") refreshLibrary(); };
+    $(`tab-${name}`).onkeydown = (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const other = name === "actions" ? "sounds" : "actions";
+      showSide(other);
+      $(`tab-${other}`).focus();
+    };
+  }
+  $("actionsearch").oninput = renderActionList;
+  $("soundsearch").oninput = renderSounds;
+  $("addsounds").onclick = () => $("soundfiles").click();
+  $("importpack").onclick = () => $("importfile").click();
+  $("soundfiles").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+  $("iconfile").onchange = (e) => { if (e.target.files[0]) uploadIcon(e.target.files[0]); e.target.value = ""; };
+  $("importfile").onchange = (e) => { if (e.target.files[0]) importFile(e.target.files[0]); e.target.value = ""; };
+  $("layout").onchange = (e) => switchLayout(e.target.value);
+  $("layoutmenu").onclick = layoutMenu;
+  $("undo").onclick = undo;
+  $("redo").onclick = redo;
+  $("addpage").onclick = () => { if (doc) addPage(); };
+  $("pagebtn").onclick = () => { if (!doc) return; sel = null; render(true); if (matchMedia("(max-width: 1219px)").matches) $("inspector").scrollIntoView({ block: "nearest" }); };
+  $("stopall").onclick = () => stop();
+  $("speakersbtn").onclick = openSpeakers;
+  $("settingsbtn").onclick = openSettings;
+
+  addEventListener("keydown", recordKey, true);
+  addEventListener("keyup", recordKey, true);
+  addEventListener("pointerdown", (e) => { if (recording && e.target !== recording.button) stopRecording(); }, true);
+  addEventListener("keydown", (e) => {
+    const ctrl = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
+    if (!ctrl || e.altKey) return;
+    if (key === "s") { e.preventDefault(); save(); return; }
+    // in a text box the browser's own undo is what people expect
+    if (document.querySelector("dialog[open]") || e.target.matches("textarea, input:is([type=text], [type=search], [type=number])")) return;
+    if (key === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if (key === "y" || key === "z") { e.preventDefault(); redo(); }
+  });
+
+  // files dragged in from Explorer
+  let leave = null;
+  addEventListener("dragover", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = document.querySelector("dialog[open]") ? "none" : "copy";
+    // a single pack or layout isn't for the sound list
+    const items = [...e.dataTransfer.items];
+    $("side").classList.toggle("dropping", !(items.length === 1 && /zip|json/.test(items[0].type)));
+    clearTimeout(leave);
+    leave = setTimeout(() => $("side").classList.remove("dropping"), 200);
+  }, true);
+  addEventListener("drop", async (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    $("side").classList.remove("dropping");
+    if (document.querySelector("dialog[open]")) return;
+    const files = [...e.dataTransfer.files];
+    if (files.length === 1 && /\.(zip|json)$/i.test(files[0].name)) return importFile(files[0]);
+    const id = e.target.closest?.(".key")?.id.slice(4);
+    const target = doc && id && !id.startsWith("s") && !keyAt(posOf(id)) && files.length === 1 ? posOf(id) : null;
+    const page = target && curPage().name;
+    const added = await addFiles(files);
+    // dropped on an empty key: give it the new sound as well
+    const s = target && added.has(files[0].name) && soundOf(files[0].name);
+    if (s && !s.error && curPage().name === page && !keyAt(target)) place(target, soundKey(s));
+  }, true);
+
+  addEventListener("focus", () => { if (online && !needCatalog) { refreshLibrary(); refreshLayouts().catch(() => {}); } });
+  addEventListener("beforeunload", (e) => { if (dirty()) e.preventDefault(); });
+  addEventListener("pagehide", () => {
+    if (!dirty() || conflictOpen) return;
+    fetch(layoutUrl(doc.name), { method: "PUT", keepalive: true, headers: { "X-Token": token, "Content-Type": "application/json" },
+      body: JSON.stringify({ data: doc.data, rev: doc.rev }) });
+  });
+  api("GET", "/api/config").then((c) => { cfg = c; }, () => {});
+  poll();
+}
+start();
+</script>
+</body>
+</html>

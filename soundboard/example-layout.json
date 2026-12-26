@@ -1,0 +1,75 @@
+{
+  "pages": [
+    {
+      "name": "Ambience",
+      "keys": {
+        "1": {"action": "sound", "label": "Rain", "icon": "rain", "color": "#3498DB", "settings": {"files": ["demo/rain.wav"], "mode": "loop"}},
+        "2": {"action": "sound", "label": "Wind", "icon": "wind", "color": "#76D7C4", "settings": {"files": ["demo/wind.wav"], "mode": "loop"}},
+        "3": {"action": "sound", "label": "Campfire", "icon": "fire", "color": "#E67E22", "settings": {"files": ["demo/campfire.wav"], "mode": "loop"}},
+        "4": {"action": "sound", "label": "Night drone", "icon": "chip", "color": "#5D6DBE", "settings": {"files": ["demo/night-drone.wav"], "mode": "loop"}},
+        "5": {"action": "sound", "label": "Heartbeat", "icon": "heart", "color": "#E74C3C", "settings": {"files": ["demo/heartbeat-loop.wav"], "mode": "loop"}},
+        "6": {"action": "scene", "label": "Storm", "icon": "scene", "color": "#3498DB", "settings": {"layers": [{"files": ["demo/rain.wav"]}, {"files": ["demo/wind.wav"], "at": 2, "volume": 30}, {"files": ["demo/thunder.wav"], "loop": false, "at": 4, "every": 8, "everyMax": 20}]}},
+        "7": {"action": "scene", "label": "Night camp", "icon": "moon", "color": "#E67E22", "settings": {"layers": [{"files": ["demo/campfire.wav"]}, {"files": ["demo/bell.wav"], "loop": false, "at": 6, "every": 25, "everyMax": 45, "volume": 15}]}},
+        "8": {"action": "sound", "label": "Thunder", "icon": "bolt", "color": "#F4D03F", "settings": {"files": ["demo/thunder.wav"], "mode": "shot"}},
+        "9": {"action": "sound", "label": "Calm music", "icon": "music", "color": "#AF7AC5", "settings": {"files": ["demo/music-calm.wav"], "mode": "music"}},
+        "10": {"action": "sound", "label": "Tense music", "icon": "music", "color": "#E74C3C", "settings": {"files": ["demo/music-tense.wav"], "mode": "music"}},
+        "11": {"action": "volume", "label": "Quieter", "icon": "volume-down", "color": "#95A5A6", "settings": {"change": "down", "amount": 10}},
+        "12": {"action": "volume", "label": "Louder", "icon": "volume-up", "color": "#95A5A6", "settings": {"change": "up", "amount": 10}}
+      }
+    },
+    {
+      "name": "Effects",
+      "keys": {
+        "1": {"action": "sound", "label": "Knock", "icon": "door", "color": "#E67E22", "settings": {"files": ["demo/door-knock-1.wav", "demo/door-knock-2.wav", "demo/door-knock-3.wav"], "mode": "shot"}},
+        "2": {"action": "sound", "label": "Bell", "icon": "bell", "color": "#F4D03F", "settings": {"files": ["demo/bell.wav"], "mode": "shot"}},
+        "3": {"action": "sound", "label": "Beep", "icon": "chip", "color": "#76D7C4", "settings": {"files": ["demo/beep.wav"], "mode": "shot"}},
+        "4": {"action": "sound", "label": "Air horn", "icon": "horn", "color": "#E74C3C", "settings": {"files": ["demo/airhorn.wav"], "mode": "toggle"}},
+        "5": {"action": "sound", "label": "Long thunder", "icon": "bolt", "color": "#3498DB", "settings": {"files": ["demo/thunder.wav"], "mode": "toggle"}},
+        "6": {"action": "timer", "label": "Countdown", "icon": "clock", "color": "#E74C3C", "settings": {"minutes": 0, "seconds": 30, "during": ["demo/countdown.wav"], "zeroAt": 30}},
+        "7": {"action": "timer", "label": "Last ten", "icon": "clock", "color": "#E67E22", "settings": {"minutes": 0, "seconds": 10, "during": ["demo/countdown.wav"], "zeroAt": 30}},
+        "8": {"action": "timer", "label": "Tea timer", "icon": "coffee", "color": "#58D68D", "settings": {"minutes": 3, "end": ["demo/bell.wav"]}},
+        "9": {"action": "macro", "label": "Fanfare", "icon": "horn", "color": "#AF7AC5", "settings": {"steps": [{"action": "sound", "settings": {"files": ["demo/airhorn.wav"]}}, {"action": "wait", "settings": {"seconds": 2}}, {"action": "sound", "settings": {"files": ["demo/bell.wav"]}}]}},
+        "10": {"action": "random", "label": "Surprise", "icon": "shuffle", "color": "#AF7AC5", "settings": {"steps": [{"action": "sound", "settings": {"files": ["demo/door-knock-1.wav", "demo/door-knock-2.wav", "demo/door-knock-3.wav"]}}, {"action": "sound", "settings": {"files": ["demo/beep.wav"]}}, {"action": "sound", "settings": {"files": ["demo/airhorn.wav"]}}]}},
+        "11": {"action": "dice.roll", "label": "Dice", "icon": "dice", "color": "#AF7AC5", "settings": {"dice": 2, "sides": 6}},
+        "12": {"action": "folder", "icon": "door", "color": "#E67E22", "settings": {"page": "Doors"}}
+      }
+    },
+    {
+      "name": "PC",
+      "keys": {
+        "1": {"action": "media", "label": "Previous", "icon": "arrow-left", "color": "#58D68D", "settings": {"button": "previous"}},
+        "2": {"action": "media", "label": "Play pause", "icon": "play", "color": "#58D68D", "settings": {"button": "play-pause"}},
+        "3": {"action": "media", "label": "Next", "icon": "arrow-right", "color": "#58D68D", "settings": {"button": "next"}},
+        "4": {"action": "media", "label": "Mute", "icon": "mute", "color": "#E74C3C", "settings": {"button": "mute"}},
+        "6": {"action": "media", "label": "PC quieter", "icon": "volume-down", "color": "#95A5A6", "settings": {"button": "volume-down"}},
+        "7": {"action": "media", "label": "PC louder", "icon": "volume-up", "color": "#95A5A6", "settings": {"button": "volume-up"}},
+        "8": {"action": "hotkey", "label": "Desktop", "icon": "window", "color": "#5DADE2", "settings": {"keys": "win+d"}},
+        "9": {"action": "open", "label": "Python", "icon": "globe", "color": "#5DADE2", "settings": {"target": "https://www.python.org"}},
+        "10": {"action": "system", "label": "PC load", "icon": "gauge", "color": "#95A5A6"},
+        "11": {"action": "brightness", "label": "Darker", "icon": "bulb", "color": "#95A5A6", "settings": {"change": "down"}},
+        "12": {"action": "brightness", "label": "Brighter", "icon": "sun", "color": "#F4D03F", "settings": {"change": "up"}},
+        "13": {"action": "deck-off", "label": "Deck off", "icon": "moon", "color": "#95A5A6"}
+      }
+    },
+    {
+      "name": "Doors",
+      "folder": true,
+      "keys": {
+        "1": {"action": "sound", "label": "Knock 1", "icon": "door", "color": "#E67E22", "settings": {"files": ["demo/door-knock-1.wav"]}},
+        "2": {"action": "sound", "label": "Knock 2", "icon": "door", "color": "#E67E22", "settings": {"files": ["demo/door-knock-2.wav"]}},
+        "3": {"action": "sound", "label": "Knock 3", "icon": "door", "color": "#E67E22", "settings": {"files": ["demo/door-knock-3.wav"]}},
+        "4": {"action": "sound", "label": "Doorbell", "icon": "bell", "color": "#F4D03F", "settings": {"files": ["demo/bell.wav"]}}
+      }
+    }
+  ],
+  "everyPage": {
+    "13": {"action": "stop-sounds", "label": "Stop all", "icon": "stop", "color": "#D93025"},
+    "14": {"action": "page", "settings": {"page": "previous"}},
+    "15": {"action": "page", "settings": {"page": "next"}}
+  },
+  "side": {
+    "1": {"action": "now-playing"},
+    "2": {"action": "page-name"},
+    "3": {"action": "clock"}
+  }
+}

@@ -1,0 +1,19 @@
+# made on your own PC
+.venv/
+config.json
+cache/
+logs/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.tmp
+
+# your own layouts, sounds, plug-ins and packs stay yours; only the demos are part of the project
+layouts/
+sounds/*
+!sounds/demo/
+!sounds/README.txt
+icons/*/
+plugins/*/
+!plugins/dice/
