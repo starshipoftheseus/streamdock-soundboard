@@ -1,12 +1,12 @@
 # Other people's work
 
-Stream Dock Soundboard is under the [MIT licence](LICENSE). The ready-made version (the zip with the exe) comes with the
-work of others below, each part under its own licence. The source code doesn't include any of it: `setup.cmd` downloads
-the packages from [PyPI](https://pypi.org).
+Stream Dock Soundboard is under the [MIT licence](LICENSE). The portable version (the zip with the exe) comes with the
+work of others below, each part under its own licence. The setup version and the source code don't include any of it:
+`setup.cmd` downloads the packages from [PyPI](https://pypi.org).
 
 The licences here are the ones the packages state about themselves. Their full texts, also for the libraries inside them
 (OpenBLAS in numpy, for example, or FreeType in Pillow), are in `python\packages\<package>.dist-info`, or
-`.venv\Lib\site-packages` with the source code.
+`.venv\Lib\site-packages` in the setup version.
 
 ## Python
 

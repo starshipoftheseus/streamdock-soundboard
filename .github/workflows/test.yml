@@ -34,7 +34,7 @@ jobs:
           text=${text//$'\n'/%0A}
           echo "::error title=Python ${{ matrix.python }}::$text"
 
-  zip:  # the ready-made version: make_zip.py also tries it out
+  zip:  # the portable version: make_zip.py also tries it out
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7

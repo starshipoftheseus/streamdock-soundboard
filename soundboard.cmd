@@ -1,7 +1,7 @@
 @echo off
 rem The command line, for example: soundboard open
 setlocal
-rem "python" comes with the ready-made version, ".venv" is made by setup.cmd
+rem "python" comes with the portable version, ".venv" is made by setup.cmd
 set "PYTHON=%~dp0python\python.exe"
 if not exist "%PYTHON%" set "PYTHON=%~dp0.venv\Scripts\python.exe"
 if not exist "%PYTHON%" (

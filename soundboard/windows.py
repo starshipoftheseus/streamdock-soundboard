@@ -11,7 +11,7 @@ from pathlib import Path
 from . import CACHE, ROOT, UserError
 
 NAME = "Stream Dock Soundboard"
-EXE = ROOT / f"{NAME}.exe"  # only in the ready-made version, see tools/make_zip.py
+EXE = ROOT / f"{NAME}.exe"  # only in the portable version, see tools/make_zip.py
 PROGRAMS = Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
 AUTOSTART = PROGRAMS / "Startup" / f"{NAME}.lnk"
 MENU_ENTRY = PROGRAMS / f"{NAME}.lnk"

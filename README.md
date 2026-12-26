@@ -15,7 +15,7 @@ keys, without the maker's app.
 
 ## Start
 
-1. Download `Stream-Dock-Soundboard-….zip` from the [latest release](https://github.com/starshipoftheseus/streamdock-soundboard/releases/latest),
+1. Download `Stream-Dock-Soundboard-…-portable.zip` from the [latest release](https://github.com/starshipoftheseus/streamdock-soundboard/releases/latest),
    right-click it and choose "Extract All". Put the folder where it can stay, for example in Documents, or on a USB
    stick.
 2. Close the maker's Stream Dock app if you have it, also in the tray next to the clock.
@@ -27,6 +27,14 @@ move to another place or another PC, move the folder.
 **Windows may warn you** ("Windows protected your PC"), because the program isn't signed; that takes a certificate that
 costs money every year. If you downloaded it from this page, choose "More info" and "Run anyway". You can also
 [build it yourself](docs/HOW-IT-WORKS.md#building-it).
+
+### The other download: with your own Python
+
+`Stream-Dock-Soundboard-…-setup.zip` is the same program without the exe: a much smaller download that uses the Python on
+your PC (3.12 to 3.14, 64-bit), which is what you want for changing the program or adding Python packages. Unzip it to a
+folder where it can stay, double-click **`setup.cmd`** and answer its questions. It downloads the packages it needs into the
+folder, looks for your speakers and opens the editor. After moving that folder, run `setup.cmd` again. In the commands
+below, its Python is `.venv\Scripts\python.exe`.
 
 ## The first five minutes
 
@@ -111,8 +119,9 @@ Right-click the icon next to the clock and choose "Quit". Unzip the new version,
 folder to where the old one is, so that Windows asks to replace the files; say yes. Your settings, layouts, sounds and
 plug-ins aren't in the zip, so they stay as they are.
 
-(Version 1.0.0, with `setup.cmd`: run `soundboard uninstall` in its folder, start the new version once, quit it, and copy
-what is yours into the new folder.)
+With the setup version (1.0.0 was one), do the same with its folder `streamdock-soundboard`, and then double-click
+`setup.cmd`. To change from one version to the other, run `soundboard uninstall` in the old folder and copy what is yours
+into the new one.
 
 What is yours: `config.json`, `layouts/`, `sounds/`, and what you added to `plugins/` and `icons/`.
 

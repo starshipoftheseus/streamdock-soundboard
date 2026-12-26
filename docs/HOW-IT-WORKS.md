@@ -113,11 +113,11 @@ Tests never touch a real deck, speaker or keyboard. After changing an action's s
 
 ```
 setup.cmd                                                 once: makes .venv, with the packages
-.venv\Scripts\python.exe tools\make_zip.py               makes dist\Stream-Dock-Soundboard-<version>.zip
+.venv\Scripts\python.exe tools\make_zip.py               makes the two zips in dist\
 ```
 
-`setup.cmd` is also the way to run the program from its source code. It needs Python 3.12 to 3.14 (64-bit); for the zip,
-use one from python.org. The zip has:
+`setup.cmd` is also the way to run the program from its source code. It needs Python 3.12 to 3.14 (64-bit); for making the
+zips, use one from python.org. The setup zip is the source code as it is here. The portable zip has:
 
 - `python\`: the Python that ran `make_zip.py`, without what isn't needed. The file `python3xx._pth` in it makes Python
   ignore everything outside the program's folder, such as `PYTHONPATH` and other Pythons on the PC.
@@ -130,4 +130,4 @@ use one from python.org. The zip has:
 if the result doesn't run. Your own settings, sounds and layouts never go into the zip.
 
 To publish a version: change `__version__` in `soundboard/__init__.py`, commit, and upload a tag with the same number
-(`git tag v1.2.0`, then `git push origin v1.2.0`). GitHub then runs the tests, builds the zip and makes the release.
+(`git tag v1.2.0`, then `git push origin v1.2.0`). GitHub then runs the tests, builds both zips and makes the release.

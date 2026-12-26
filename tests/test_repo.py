@@ -122,7 +122,7 @@ def test_windows_scripts_have_windows_line_endings():
         assert data.count(b"\r\n") == data.count(b"\n") > 5, name
 
 
-# ---- the ready-made version --------------------------------------------------------------------------------------
+# ---- the portable version ----------------------------------------------------------------------------------------
 def test_what_is_left_out_of_the_packages():
     out = ["numpy/tests/test_x.py", "numpy/f2py/a.py", "numpy/_core/include/x.h", "numpy/core.pyi", "bin/idna.exe", "x-1.dist-info/RECORD", "a/x.lib"]
     stays = ["numpy/linalg/lib.py", "numpy/latest.py", "x-1.dist-info/licenses/numpy/_core/include/LICENSE.txt", "x-1.dist-info/licenses/bin/COPYING",

@@ -17,7 +17,7 @@ deck. You can work with it through the command line, through MCP, or by editing 
 
 Run from this folder. `soundboard` below is `python\python.exe -m soundboard`, or `soundboard.cmd` (`.\soundboard.cmd` in
 PowerShell). Use the first one for values with `&`, `|`, `<`, `>` or `^`: a .cmd file cuts them off there. (If there is no
-`python` folder but a `.venv`, this is the source code after `setup.cmd`: use `.venv\Scripts\python.exe` instead.)
+`python` folder but a `.venv`, this is the setup version: use `.venv\Scripts\python.exe` instead.)
 
 ```
 soundboard actions --json        what keys can do, with every setting, its type and default
@@ -153,7 +153,7 @@ Claude Desktop (`claude_desktop_config.json`, then restart the app):
 }
 ```
 
-With the source code and `setup.cmd`, the program is `.venv\Scripts\python.exe`, the arguments are `-P -m soundboard mcp`,
+With the setup version, the program is `.venv\Scripts\python.exe`, the arguments are `-P -m soundboard mcp`,
 and the environment variable `PYTHONPATH` has to be the folder: the assistant starts it from somewhere else.
 
 ## Writing a plug-in

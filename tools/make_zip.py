@@ -1,4 +1,7 @@
-"""Make dist/Stream-Dock-Soundboard-<version>.zip: the program, ready to run, with its own Python and an exe.
+"""Make the two downloads of a release, in dist/:
+
+Stream-Dock-Soundboard-<version>-portable.zip   ready to run, with its own Python and an exe
+Stream-Dock-Soundboard-<version>-setup.zip      the source code; setup.cmd installs it with the Python on the PC
 
     .venv\\Scripts\\python.exe tools\\make_zip.py
 
@@ -188,6 +191,15 @@ def build(folder):
     make_exe(folder / f"{NAME}.exe")
 
 
+def pack(kind, files):
+    """files: (where it is, its name in the zip)"""
+    target = DIST / f"{NAME.replace(' ', '-')}-{__version__}-{kind}.zip"
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for path, name in files:
+            z.write(path, name)
+    print(f"{target} ({target.stat().st_size / 1e6:.1f} MB, {len(files)} files)")
+
+
 def main():
     work = DIST / "build"
     shutil.rmtree(work, ignore_errors=True)
@@ -200,12 +212,8 @@ def main():
     if telling := with_our_paths(folder):
         sys.exit("With the path of this folder in them:\n  " + "\n  ".join(telling))
     try_out(folder)
-    files = sorted(p for p in folder.rglob("*") if p.is_file())
-    target = DIST / f"{NAME.replace(' ', '-')}-{__version__}.zip"
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for path in files:
-            z.write(path, path.relative_to(work))
-    print(f"{target} ({target.stat().st_size / 1e6:.1f} MB, {len(files)} files, {sum(p.stat().st_size for p in files) / 1e6:.0f} MB unzipped)")
+    pack("portable", [(p, p.relative_to(work)) for p in sorted(folder.rglob("*")) if p.is_file()])
+    pack("setup", [(p, Path("streamdock-soundboard") / p.relative_to(ROOT)) for p in project_files()])
 
 
 if __name__ == "__main__":

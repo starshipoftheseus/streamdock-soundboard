@@ -154,17 +154,17 @@ Don't count on anything else in `self.app`: it can change in any version.
 
 ## Extra Python packages
 
-The soundboard only sees its own packages, not those of another Python on the PC. The ready-made version keeps them in
+The soundboard only sees its own packages, not those of another Python on the PC. The portable version keeps them in
 `python\packages`. To add one you need Python 3.12 (64-bit) from python.org as well, because the versions have to match:
 
 ```
 py -3.12 -m pip install --target python\packages <package>
 ```
 
-If you run the soundboard from its source code (with `setup.cmd`), it is `.venv\Scripts\python.exe -m pip install <package>`.
+In the setup version it is `.venv\Scripts\python.exe -m pip install <package>`.
 
 Tell your users to do the same, and check what a package is before you install it. Easier for everybody: use what is
-there already, which is `aiohttp`, `requests`, `numpy`, `Pillow` and Python's standard library. The ready-made version
+there already, which is `aiohttp`, `requests`, `numpy`, `Pillow` and Python's standard library. The portable version
 leaves out the parts of that for windows and installers (`tkinter`, `turtle`, `venv`, `ensurepip`), and packages that
 need a `.pth` file, such as `pywin32`, don't work in it.
 

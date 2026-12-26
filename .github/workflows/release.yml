@@ -1,4 +1,4 @@
-# Upload a tag like v1.2.0 (the same as __version__ in soundboard/__init__.py) and this makes the release with its zip.
+# Upload a tag like v1.2.0 (the same as __version__ in soundboard/__init__.py) and this makes the release with its two zips.
 name: release
 
 on:
@@ -27,4 +27,4 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: python -B -m pytest tests -q
       - run: python -B tools/make_zip.py
-      - run: gh release create "$TAG" "dist/Stream-Dock-Soundboard-${TAG#v}.zip" --title "Stream Dock Soundboard ${TAG#v}" --notes-file docs/RELEASE.md
+      - run: gh release create "$TAG" dist/*-portable.zip dist/*-setup.zip --title "Stream Dock Soundboard ${TAG#v}" --notes-file docs/RELEASE.md

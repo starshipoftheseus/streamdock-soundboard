@@ -106,9 +106,9 @@ is write-protected.
 
 **A virus scanner takes a file away.**
 Unzip the program again and tell the scanner to allow the folder. If you'd rather not, [build it
-yourself](HOW-IT-WORKS.md#building-it), or run it from the source code with `setup.cmd`.
+yourself](HOW-IT-WORKS.md#building-it), or use the setup version, which has no exe.
 
-**Running from the source code: `setup.cmd` stops.**
+**The setup version: `setup.cmd` stops.**
 Without Python, install Python 3.13 (64-bit) from <https://www.python.org/downloads/> and run it again. If the packages
 can't be installed, check the internet connection (a company proxy or virus scanner can block it). If it still doesn't
 load, delete the `.venv` folder and run `setup.cmd` again; also do that after moving the folder.
