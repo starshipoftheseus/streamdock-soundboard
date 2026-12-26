@@ -1,15 +1,15 @@
-# Writing a plug-in
+# Plug-in development guide
 
-A plug-in adds new things a key can do. It is a folder in `plugins/` with a `plugin.py`, written in Python. There is
-nothing to build or register: the editor draws the settings form and checks layout files from what the plug-in says
-about itself.
+A plug-in adds new kinds of keys. It is a folder in `plugins/` containing a `plugin.py` file written in Python. There is
+nothing to build or register: the editor's settings form and the validation of layout files are generated from what
+the plug-in declares about itself.
 
-**A plug-in is a program with full access to your PC.** It can read your files, use the network and type into your
-windows. Only use plug-ins you trust, and tell people honestly what yours does.
+> **Warning:** A plug-in is a program with full access to your PC. It can read your files, use the network and type
+> into your windows. Only use plug-ins you trust, and describe accurately what yours does.
 
-## The smallest one
+## A minimal plug-in
 
-Save this as `plugins/hello/plugin.py`:
+Save the following as `plugins/hello/plugin.py`:
 
 ```python
 from soundboard.action import Action, Field
@@ -28,57 +28,64 @@ class Hello(Action):
         self.show(text="Hello", note=self.settings["who"])
 ```
 
-Press the reload button for plug-ins in the editor, or run `soundboard restart`. "Say hello" is now in the list of
-actions. The folder name and the id may only have small letters, digits, `-` and `_`; together they make the name
-used in layout files (`hello.greet`). One `plugin.py` can hold several actions.
+Click the button for reloading plug-ins in the editor, or run `soundboard restart`. "Say hello" now appears in the list
+of actions.
 
-[plugins/dice/plugin.py](../plugins/dice/plugin.py) is a slightly bigger example with a small animation.
+The folder name and the `id` may contain only lowercase letters, digits, `-` and `_`. Together they form the name used
+in layout files (`hello.greet`). A single `plugin.py` can define several actions.
 
-## What an Action says about itself
+[plugins/dice/plugin.py](../plugins/dice/plugin.py) is a slightly larger example that includes a short animation.
 
-| Attribute | Default | Meaning |
+## Action attributes
+
+| Attribute | Default | Description |
 |---|---|---|
-| `id` | required | The name in layout files, after the folder name. |
-| `name` | required | What people see. |
-| `description` | `""` | One line: what it does. |
-| `category` | `"Plug-ins"` | The group in the editor's list. |
-| `icon` | `"play"` | The icon a new key starts with: a picture name from `icons/`. |
+| `id` | required | The name used in layout files, after the folder name. |
+| `name` | required | The name shown to users. |
+| `description` | `""` | A one-line summary of what the action does. |
+| `category` | `"Plug-ins"` | The group the action appears in, in the editor's list. |
+| `icon` | `"play"` | The icon a new key starts with: the name of an image in `icons/`. |
 | `color` | `"#3498DB"` | The colour a new key starts with. |
-| `fields` | `()` | Its settings, see below. |
-| `step` | `True` | Can be used as a step in a macro. |
-| `alone` | `True` | Can be a key by itself. `False` for things like "wait". |
-| `side` | `False` | Can go on the side display, which shows things but can't be pressed. |
+| `fields` | `()` | The action's settings; see [Settings](#settings). |
+| `step` | `True` | Whether the action can be used as a step in a macro. |
+| `alone` | `True` | Whether the action can be assigned to a key on its own. Set to `False` for actions such as "wait". |
+| `side` | `False` | Whether the action can be placed on the side display, which shows information but cannot be pressed. |
 
-## Settings: fields
+## Settings
+
+Settings are declared with `Field`:
 
 ```python
 Field(name, type, label, default=None, help="", options=(), min=None, max=None,
       unit="", multiline=False, required=False, only=None, fields=())
 ```
 
-Everything after `default` is given by name. The values are checked before your code runs, and `self.settings[name]`
-is always there, filled with the default if the layout leaves it out.
+All arguments after `default` must be passed by keyword. Values are validated before your code runs, and
+`self.settings[name]` is always present, filled with the default if the layout omits it.
 
-| Type | Value in `self.settings` | Default if you give none | Extra options |
+| Type | Value in `self.settings` | Default if none is given | Additional options |
 |---|---|---|---|
-| `"text"` | a string | `""` | `multiline` |
-| `"number"` | an int or float, so use `int()` if you need one | `min`, or 0 | `min`, `max`, `unit` |
+| `"text"` | A string | `""` | `multiline` |
+| `"number"` | An int or float; use `int()` if you need an integer | `min`, or 0 | `min`, `max`, `unit` |
 | `"bool"` | `True` or `False` | `False` | |
-| `"choice"` | one of the options | the first option | `options=("a", "b")` or `options=(("a", "Label A"), ...)` |
-| `"hotkey"` | a string like `"ctrl+shift+m"` | `""` | |
-| `"path"` | a file, folder, program or web address, without surrounding quotes | `""` | |
-| `"sounds"` | a list of files relative to `sounds/`, all of which exist | `[]` | |
-| `"speaker"` | `"default"`, `"local"`, `"random"`, `"all"`, a speaker name or a list of them | `"default"` | |
-| `"page"` | a page or folder name, `"next"`, `"previous"` or `"back"` | `"next"` | |
-| `"folder"` | the name of a folder that exists | `""` | |
-| `"steps"` | a list of checked `{"action", "settings"}` | `[]` | |
-| `"list"` | a list of dicts | `[]` | `fields=(...)`, the settings of each item |
+| `"choice"` | One of the options | The first option | `options=("a", "b")` or `options=(("a", "Label A"), ...)` |
+| `"hotkey"` | A string such as `"ctrl+shift+m"` | `""` | |
+| `"path"` | A file, folder, program or web address, without surrounding quotes | `""` | |
+| `"sounds"` | A list of files relative to `sounds/`, all of which exist | `[]` | |
+| `"speaker"` | `"default"`, `"local"`, `"random"`, `"all"`, a speaker name, or a list of these | `"default"` | |
+| `"page"` | A page or folder name, `"next"`, `"previous"` or `"back"` | `"next"` | |
+| `"folder"` | The name of an existing folder | `""` | |
+| `"steps"` | A list of validated `{"action", "settings"}` objects | `[]` | |
+| `"list"` | A list of dicts | `[]` | `fields=(...)`: the settings of each item |
 
-For every type: `help` is a line of explanation under the setting, `required=True` refuses an empty value, and
-`only={"mode": ["loop"]}` shows and checks the field only while the field `mode` (which must come before it) has one
-of those values.
+Options available for every type:
 
-If the settings don't make sense together, say so:
+- `help`: a line of explanatory text shown under the setting.
+- `required=True`: rejects an empty value.
+- `only={"mode": ["loop"]}`: shows and validates the field only while the field `mode` (which must be declared
+  earlier) has one of the listed values.
+
+To validate settings that depend on each other, override `check`:
 
 ```python
     @classmethod
@@ -87,23 +94,24 @@ If the settings don't make sense together, say so:
             raise UserError("low must not be more than high.")
 ```
 
-## When your code runs
+## Lifecycle
 
-All of these are optional. They run in the soundboard's event loop, so never block: use `await asyncio.sleep()`, not
-`time.sleep()`, and `await asyncio.to_thread(...)` for slow work such as reading a web page with a blocking library.
+All of the following are optional. They run in the soundboard's event loop, so they must never block: use
+`await asyncio.sleep()` rather than `time.sleep()`, and `await asyncio.to_thread(...)` for slow work such as fetching a
+web page with a blocking library.
 
-| Method | When |
+| Method | Called when |
 |---|---|
-| `async press(self)` | The key went down, or a macro reached this step. |
-| `async release(self)` | The key came up. Not called in macros. |
-| `async shown(self)` | Runs while the key is on the screen and is cancelled when it no longer is. For live keys. |
-| `self.start(work)` | Call it to run a coroutine in the background. It is cancelled when the key is removed, and if it fails the key says so. |
-| `close(self)` | The key was removed or changed. Let go of what you hold, then call `super().close()`. |
+| `async press(self)` | The key is pressed, or a macro reaches this step. |
+| `async release(self)` | The key is released. Not called in macros. |
+| `async shown(self)` | Runs while the key is on screen and is cancelled when it is no longer shown. Use it for live keys. |
+| `self.start(work)` | Call this to run a coroutine in the background. It is cancelled when the key is removed; if it fails, the key shows the error. |
+| `close(self)` | The key was removed or changed. Release any resources you hold, then call `super().close()`. |
 
-A new object is made for each key, so it can remember things in `self`. `__init__` takes `*args`; call
+A new instance is created for each key, so state can be stored on `self`. `__init__` takes `*args`; call
 `super().__init__(*args)` first.
 
-A live key:
+Example of a live key:
 
 ```python
     async def shown(self):
@@ -112,25 +120,25 @@ A live key:
             await asyncio.sleep(1)
 ```
 
-## Changing what the key shows
+## Updating the key's appearance
 
-`self.show(...)` takes any of these. `None` puts that one back to normal.
+`self.show(...)` accepts any of the following arguments. Passing `None` restores the default for that argument.
 
-| Name | What it does |
+| Argument | Effect |
 |---|---|
-| `text` | Big text instead of the icon. |
-| `note` | A small line under `text` (instead of the label). |
-| `label`, `icon`, `color` | Replace the key's own. |
-| `on` | `True` lights the key up as active. |
-| `image` | A Pillow image instead of the icon: RGB fills the key, RGBA (about 104 x 104) sits where the icon was. |
-| `progress` | A bar at the bottom, from 0 to 1. |
+| `text` | Large text in place of the icon. |
+| `note` | A small line under `text`, in place of the label. |
+| `label`, `icon`, `color` | Replace the key's own values. |
+| `on` | `True` highlights the key as active. |
+| `image` | A Pillow image in place of the icon: an RGB image fills the key; an RGBA image (about 104 x 104) replaces the icon. |
+| `progress` | A progress bar along the bottom, from 0 to 1. |
 
-In a macro there is no key, so `show` does nothing.
+In a macro there is no key, so `show` has no effect.
 
-## Errors
+## Error handling
 
-Raise `UserError` with a short sentence the person can act on. It appears on the key as `!` and as a message in the
-editor.
+Raise `UserError` with a short message that tells the user what to do. It appears on the key as `!` and as a message in
+the editor.
 
 ```python
 from soundboard import UserError
@@ -138,37 +146,39 @@ from soundboard import UserError
 raise UserError("The lamp didn't answer. Is it switched on?")
 ```
 
-Any other exception is shown too, and written with its traceback to `logs/server.log`. A plug-in that fails to load
-is listed with the reason in the editor and by `soundboard actions`; the others keep working.
+Other exceptions are also shown, and are logged with their traceback to `logs/server.log`. A plug-in that fails to load
+is listed with the reason in the editor and by `soundboard actions`; other plug-ins continue to work.
 
-## Using the soundboard from a plug-in
+## Plug-in API
 
-| Call | What it does |
+| Call | Description |
 |---|---|
-| `await self.play(files, speaker="default", volume=80, mode="shot")` | Plays a sound, or a random one from a list. The modes are those of the `sound` action; with `toggle`, `loop` or `music`, the next such call from the same key stops it again. |
-| `await self.run(steps)` | Runs steps one after another, like a macro: `[{"action": "media", "settings": {"button": "next"}}]`. |
+| `await self.play(files, speaker="default", volume=80, mode="shot")` | Plays a sound, or a random one from a list. The modes are those of the `sound` action; with `toggle`, `loop` or `music`, the next such call from the same key stops it. |
+| `await self.run(steps)` | Runs steps in order, like a macro, for example `[{"action": "media", "settings": {"button": "next"}}]`. |
 | `self.app.go_to(page)` | Shows a page or folder: its name, `"next"`, `"previous"` or `"back"`. |
 | `self.app.stop_sounds()` | Stops all sounds. |
 
-Don't count on anything else in `self.app`: it can change in any version.
+These are the only supported calls. Other attributes of `self.app` are internal and may change in any version.
 
-## Extra Python packages
+## Additional Python packages
 
-The soundboard only sees its own packages, not those of another Python on the PC. The portable version keeps them in
-`python\packages`. To add one you need Python 3.12 (64-bit) from python.org as well, because the versions have to match:
+The soundboard uses only its own packages, not those of other Python installations on the PC.
 
-```
-py -3.12 -m pip install --target python\packages <package>
-```
+- **Portable edition:** packages are kept in `python\packages`. Installing one also requires Python 3.12 (64-bit) from
+  python.org, because the versions must match:
 
-In the setup version it is `.venv\Scripts\python.exe -m pip install <package>`.
+  ```
+  py -3.12 -m pip install --target python\packages <package>
+  ```
 
-Tell your users to do the same, and check what a package is before you install it. Easier for everybody: use what is
-there already, which is `aiohttp`, `requests`, `numpy`, `Pillow` and Python's standard library. The portable version
-leaves out the parts of that for windows and installers (`tkinter`, `turtle`, `venv`, `ensurepip`), and packages that
-need a `.pth` file, such as `pywin32`, don't work in it.
+- **Setup edition:** `.venv\Scripts\python.exe -m pip install <package>`.
 
-## Trying it
+Users of your plug-in will need to do the same, so check what a package is before installing it. Where possible, use
+what is already available: `aiohttp`, `requests`, `numpy`, `Pillow` and the Python standard library. The portable
+edition omits the parts of the standard library used for GUIs and installers (`tkinter`, `turtle`, `venv`,
+`ensurepip`), and packages that require a `.pth` file, such as `pywin32`, do not work in it.
+
+## Testing a plug-in
 
 ```
 soundboard actions hello.greet                 is it loaded, and what are its settings?
@@ -176,5 +186,5 @@ soundboard run hello.greet who=Sam             run it once, without a key
 soundboard set-key PC 5 --action hello.greet
 ```
 
-(`run` really runs it, with whatever it does.) `soundboard` here means `soundboard.cmd` in the soundboard's folder.
-Errors while running are in `logs/server.log`.
+Note that `run` executes the action for real, including any side effects. Here, `soundboard` means `soundboard.cmd` in
+the soundboard's folder. Errors raised while running are logged to `logs/server.log`.
