@@ -142,9 +142,23 @@ def _moving(path, _mtime, size):
             picture = source.convert("RGBA")
             picture.thumbnail((256, 256))
             pictures.append(picture)
+    boxes = [box for box in map(_shape, pictures) if box]
     if all(p.getchannel("A").getextrema()[0] > 200 for p in pictures):
         return [p.convert("RGB") for p in pictures], False
+    box = boxes and (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+    if box and _small(box, pictures[0]):
+        pictures = [p.crop(box) for p in pictures]  # the same part of each, so that what moves still does
     return [ImageOps.contain(p, (size, size), Image.Resampling.LANCZOS) for p in pictures], all(_colourless(p) for p in pictures)
+
+
+def _shape(picture):
+    """The part that isn't see-through."""
+    return picture.getchannel("A").point(lambda v: 255 * (v > 24)).getbbox()
+
+
+def _small(box, picture):
+    """Is it mostly empty border? Icon packs come in all sorts."""
+    return max((box[2] - box[0]) / picture.width, (box[3] - box[1]) / picture.height) < 0.7
 
 
 def _colourless(picture):
@@ -161,9 +175,9 @@ def _icon(path, _mtime, size):
     if alpha.getextrema()[0] > 200:
         return picture.convert("RGB"), False
     plain = _colourless(picture)
-    shape = alpha.point(lambda v: 255 * (v > 24)).getbbox()
-    if shape and path.stem not in library.SHIPPED_ICONS and max((shape[2] - shape[0]) / picture.width, (shape[3] - shape[1]) / picture.height) < 0.7:
-        picture = picture.crop(shape)  # mostly empty border: icon packs come in all sorts
+    shape = _shape(picture)
+    if shape and path.stem not in library.SHIPPED_ICONS and _small(shape, picture):
+        picture = picture.crop(shape)
     return ImageOps.contain(picture, (size, size), Image.Resampling.LANCZOS), plain  # small ones are made bigger
 
 

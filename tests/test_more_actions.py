@@ -362,6 +362,22 @@ def test_a_macro_goes_on_after_switching_the_layout():
     run_board(scenario, pages({}, {}))
 
 
+def test_a_macro_in_a_macro_repeats_after_switching_the_layout():
+    layout.save("Other", pages({}, {}, {}))
+
+    async def scenario(board):
+        steps = [{"action": "layout", "settings": {"layout": "Other"}}, {"action": "macro", "settings": {"times": 2, "steps": page_step("next")}}]
+        board._use("test", pages({"1": key("macro", steps=steps)}, {}, {}), "", afresh=True)
+        names = [p["name"] for p in board.data["pages"]]
+        macro = board.keys["Main", "1"].action
+        await board.press("1", True)
+        await until(lambda: macro.running)
+        await asyncio.wait_for(macro.running, 2)
+        assert board.page == names[2] and not board.errors
+
+    run_board(scenario, pages({}, {}, {}))
+
+
 def test_a_playlist_in_a_macro_is_waited_for(monkeypatch):
     opened = []
     monkeypatch.setattr(music, "open_target", opened.append)
@@ -408,3 +424,18 @@ def test_a_shape_that_moves_does_move(tmp_path):
     library.save_picture(out.getvalue(), tmp_path / "icons" / "dot.png")
     lefts = [images.draw({"icon": "dot", "color": "#FF0000", "frame": n}).crop((0, 20, 192, 180)).convert("L").point(lambda v: 255 * (v > 60)).getbbox()[0] for n in range(3)]
     assert lefts[0] + 25 < lefts[1] and lefts[1] + 25 < lefts[2]
+
+
+def test_a_small_shape_that_moves_is_made_to_fit(tmp_path):
+    frames = []
+    for x in (80, 90, 100):
+        frame = Image.new("RGBA", (192, 192))
+        frame.paste("white", (x, 80, x + 30, 110))
+        frames.append(frame)
+    out = io.BytesIO()
+    frames[0].save(out, "GIF", save_all=True, append_images=frames[1:], duration=100, loop=0, disposal=2)
+    (tmp_path / "icons" / "dot.gif").write_bytes(out.getvalue())
+    path = tmp_path / "icons" / "dot.gif"
+    pictures, plain = images._moving(path, path.stat().st_mtime_ns, 104)
+    lefts = [images._shape(p)[0] for p in pictures]
+    assert plain and pictures[0].width == 104 and images._shape(pictures[0])[2] > 55 and lefts[0] < lefts[1] < lefts[2]

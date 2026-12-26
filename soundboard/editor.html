@@ -2298,7 +2298,8 @@ async function uploadIcon(file) {
     const png = await new Promise((done) => canvas.toBlob(done, "image/png"));
     const base = file.name.normalize("NFC").replace(/\.[^.]*$/, "").toLowerCase().replace(/[^\p{L}\p{N} _-]+/gu, " ").replace(/ +/g, " ").slice(0, 40).replace(/^[ _-]+|[ _-]+$/g, "") || "picture";
     let name = base;
-    for (let i = 2; lib.icons.includes(name); i++) name = `${base}-${i}`;
+    const taken = new Set(lib.icons.map((n) => n.toLowerCase()));   // as Windows sees it
+    for (let i = 2; taken.has(name); i++) name = `${base}-${i}`;
     await api("PUT", `/api/icons/${encodeURIComponent(name)}.${moves ? moves[1] : "png"}`, moves ? file : png, { raw: true });
     await refreshLibrary();
     iconChosen?.(name);

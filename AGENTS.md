@@ -106,7 +106,7 @@ Sounds on two pages, a folder and page buttons:
 }
 ```
 
-Different sounds from different speakers are one `scene` key with a `speaker` in each layer ([example](docs/LAYOUTS.md#sound-with-a-direction)).
+Different sounds from different speakers are one `scene` key with a `speaker` in each layer ([example](docs/LAYOUTS.md#directional-sound)).
 
 A page for one program, with a hotkey and a macro (several steps on one key):
 

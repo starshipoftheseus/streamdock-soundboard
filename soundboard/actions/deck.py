@@ -80,7 +80,7 @@ class Macro(Action):
         self.show(on=True)
         times, done = int(self.settings["times"]) or (0 if self.key else 1), 0
         try:
-            while (not times or done < times) and not (self.closed and done):  # its key is gone: nobody could stop it
+            while (not times or done < times) and not (self.closed and done and not times):  # its key is gone: nobody could stop it
                 done += 1
                 for step in self.steps:
                     await step.press()

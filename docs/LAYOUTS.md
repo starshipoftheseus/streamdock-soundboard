@@ -1,14 +1,14 @@
-# Layout files
+# Layout file reference
 
-A layout says what is on every key. The editor writes these files for you; this page is for writing them by hand or
-with an AI assistant.
+A layout defines what every key does. The editor writes layout files for you; this reference is for writing them by
+hand or with an AI assistant.
 
-A layout is the file `layouts/<name>.json`. The name starts with a letter or digit and has only letters, digits,
-spaces, `-` and `_` (at most 60). Which one is on the deck is set by `"layout"` in `config.json`
-(`soundboard use <name>`). The running soundboard picks up changes to the layout file within a second.
-The one you start with, [example](../soundboard/example-layout.json), shows most of what is possible.
+Each layout is a file `layouts/<name>.json`. The name must start with a letter or digit and may contain only letters,
+digits, spaces, `-` and `_` (60 characters at most). The active layout is set by `"layout"` in `config.json`
+(`soundboard use <name>`). The running soundboard picks up changes to the layout file within a second. The layout you
+start with, [example](../soundboard/example-layout.json), demonstrates most of the available features.
 
-## A small one
+## Example
 
 ```json
 {
@@ -43,27 +43,27 @@ The one you start with, [example](../soundboard/example-layout.json), shows most
 }
 ```
 
-This has two pages with page buttons at the bottom right, and a folder of bells on key 2 of the first.
-Plain JSON, saved as UTF-8. No comments and no commas after the last item.
+This layout has two pages with page buttons at the bottom right, and a folder of bells on key 2 of the first page.
+Layout files are plain JSON saved as UTF-8: comments and trailing commas are not allowed.
 
-## The layout
+## Top-level structure
 
-| Name | What it is |
+| Field | Description |
 |---|---|
-| `pages` | Required. A list of pages and folders, with at least one page. The first page is shown at the start. |
-| `everyPage` | [Keys on every page](#keys-on-every-page), written like a page's `keys`. |
-| `side` | The three pictures of the side display, `"1"` to `"3"` from the top. It stays the same on every page. |
+| `pages` | Required. A list of pages and folders, containing at least one page. The first page is shown at start-up. |
+| `everyPage` | [Keys on every page](#keys-on-every-page), written in the same way as a page's `keys`. |
+| `side` | The three areas of the side display, `"1"` to `"3"` from the top. They are the same on every page. |
 
-## A page
+## Pages
 
-| Name | What it is |
+| Field | Description |
 |---|---|
-| `name` | Required. At most 40 characters, different on every page and folder. `*`, `next`, `previous` and `back` can't be used. |
-| `keys` | The keys, by number. A number that is missing is an empty key. |
-| `apps` | Program names like `["spotify.exe"]`. While one of them is in front, the deck shows this page, and goes back afterwards. |
-| `folder` | `true` makes it a [folder](#folders). |
+| `name` | Required. At most 40 characters, and unique among all pages and folders. `*`, `next`, `previous` and `back` are reserved. |
+| `keys` | The keys, by number. A missing number is an empty key. |
+| `apps` | Program names such as `["spotify.exe"]`. While one of them is in the foreground, the deck shows this page, and returns afterwards. |
+| `folder` | `true` makes the page a [folder](#folders). |
 
-The keys are numbered row by row, the way you look at the deck:
+Keys are numbered row by row, as you look at the deck:
 
 ```
  1   2   3   4   5
@@ -71,27 +71,27 @@ The keys are numbered row by row, the way you look at the deck:
 11  12  13  14  15
 ```
 
-## A key
+## Keys
 
-| Name | What it is |
+| Field | Description |
 |---|---|
-| `action` | Required. What the key does: one of the ids below, or `<plug-in folder>.<id>` for a plug-in. |
-| `settings` | The settings of that action. Leave one out to get its default. |
-| `label` | The text on the key. Left out: none, except that "Go to page" and folder keys show the name of where they lead. `""` means no text. |
-| `icon` | The name of a picture in `icons/`, without `.png`, `.jpg` or `.gif` (a `.gif` moves); `"Pack/name"` for one in a folder. `""` means no icon. Left out: the action's icon (for "Go to page", an arrow pointing the way it goes). |
-| `labelAt` | Where the label is: `"top"`, `"middle"` or `"bottom"`. Left out: under the icon, or in the middle if there is none. |
+| `action` | Required. What the key does: one of the action IDs listed below, or `<plug-in folder>.<id>` for a plug-in. |
+| `settings` | The action's settings. Any setting left out uses its default. |
+| `label` | The text on the key. If omitted, there is no text, except that "Go to page" and folder keys show the name of their destination. `""` means no text. |
+| `icon` | The name of an image in `icons/`, without `.png`, `.jpg` or `.gif` (a GIF can be animated); `"Pack/name"` for one in a subfolder. `""` means no icon. If omitted, the action's default icon is used (for "Go to page", an arrow pointing in the direction it goes). |
+| `color` | A colour such as `"#3498DB"`. If omitted, the action's default colour is used. |
+| `labelAt` | Position of the label: `"top"`, `"middle"` or `"bottom"`. If omitted, it is placed below the icon, or in the middle if there is no icon. |
 | `labelSize` | `"small"`, `"normal"` or `"large"`. |
-| `labelColor` | Like `"#F1C40F"`. Left out: white. |
-| `color` | Like `"#3498DB"`. Left out: the action's colour. |
+| `labelColor` | Colour of the label, such as `"#F1C40F"`. If omitted, it is white. |
 
-Nothing else can go in a key: what the action needs belongs inside `settings`.
+No other fields are allowed in a key: everything the action needs belongs in `settings`.
 
 ## Keys on every page
 
-A key in `everyPage` shows on every page, in its place. Where a page has its own key in the same place, that one goes
-before it, on that page only.
+A key in `everyPage` appears on every page, in the same position. If a page has its own key in that position, the
+page's key takes precedence on that page only.
 
-Page buttons at the bottom right, for those who want them:
+For example, previous/next page buttons at the bottom right:
 
 ```json
 "everyPage": {
@@ -100,55 +100,56 @@ Page buttons at the bottom right, for those who want them:
 }
 ```
 
-Without a `label` they show the name of the page they lead to (`soundboard page-buttons` adds them for you).
+Without a `label`, these keys show the name of the page they lead to. `soundboard page-buttons` adds them for you.
 
 ## Folders
 
-A folder is a set of keys behind one key, like a folder on a phone. It is written as a page with `"folder": true`, and
-opened by a key with the action `folder`:
+A folder is a set of keys behind a single key, like a folder on a phone. It is written as a page with
+`"folder": true`, and opened by a key with the `folder` action:
 
 ```json
 {"action": "folder", "icon": "bell", "settings": {"page": "Bells"}}
 ```
 
-The key shows one big icon with a small folder mark, so pick an `icon` that says what is inside (without one it is a
-folder). With `"show": "inside"` in its settings it shows small pictures of the first six keys in it instead.
+The key shows one large icon with a small folder badge, so choose an `icon` that indicates what is inside (without
+one, a plain folder icon is shown). With `"show": "inside"` in its settings, the key instead shows thumbnails of the
+first six keys in the folder.
 
-A folder gets a Back key by itself, on its last free key (normally 15, bottom right), unless one of its keys already
-goes `"back"`. That Back key isn't written in the file. "Next page" and "previous page" skip folders, and such keys in
-`everyPage` are left out inside them; the other keys for every page are there too. A folder so full that there is no
-way out is listed as a problem.
+A folder automatically gets a Back key on its last free key (normally 15, at the bottom right), unless one of its keys
+already goes `"back"`. This Back key is not written in the file. "Next page" and "previous page" skip folders, and such
+keys in `everyPage` are omitted inside folders; other every-page keys still appear. A folder so full that there is no
+way out is reported as a problem.
 
-## Mistakes
+## Errors
 
-A file that isn't a layout at all (broken JSON, an unknown name at the top or in a page, a key number that doesn't
-exist) isn't loaded: the deck keeps showing what it had and the editor says why. A mistake inside one key (a missing
-sound, an unknown setting, a speaker you don't have) only stops that key: it shows `!` and says why when pressed.
-`soundboard check` lists every problem.
+A file that is not a valid layout (invalid JSON, an unknown field at the top level or in a page, or a key number that
+does not exist) is not loaded: the deck keeps showing the previous layout and the editor explains why. An error inside
+a single key (a missing sound, an unknown setting, or a speaker you do not have) disables only that key: it shows `!`
+and explains the problem when pressed. `soundboard check` lists every problem.
 
-## Kinds of settings
+## Setting types
 
-| Kind | What to write |
+| Type | Value to write |
 |---|---|
 | text | A string. |
 | number | A number, without quotes. |
 | true / false | `true` or `false`. |
 | choice | One of the listed strings. |
-| hotkey | Keys joined with `+`, like `"ctrl+shift+m"` or `"win+d"`. |
-| path | A file, folder, program or web address. In JSON write `\\` for each `\`, or use `/`. |
-| sounds | A list of files named from the `sounds/` folder, like `["demo/rain.wav"]` (one file can also be written as a plain string). mp3, wav, ogg or flac. Nothing outside `sounds/`. |
+| hotkey | Keys joined with `+`, such as `"ctrl+shift+m"` or `"win+d"`. |
+| path | A file, folder, program or web address. In JSON, write each `\` as `\\`, or use `/`. |
+| sounds | A list of files relative to the `sounds/` folder, such as `["demo/rain.wav"]` (a single file may also be written as a plain string). MP3, WAV, OGG or FLAC. Files outside `sounds/` are not allowed. |
 | speaker | `"default"`, `"local"` (this PC), `"random"`, `"all"`, a speaker's name, or a list of these. |
-| page | A page's or folder's name, `"next"`, `"previous"` or `"back"`. |
+| page | The name of a page or folder, `"next"`, `"previous"` or `"back"`. |
 | folder | The name of a folder. |
 | layout | The name of a layout. |
-| steps | A list of `{"action": "...", "settings": {...}}`, done one after another. Steps can hold steps, up to 5 deep. |
-| list | A list of objects, each with the settings shown under it. |
+| steps | A list of `{"action": "...", "settings": {...}}` objects, run in order. Steps can contain further steps, up to 5 levels deep. |
+| list | A list of objects, each with the settings shown beneath it. |
 
-A setting marked "Only when ..." is ignored otherwise.
+A setting marked "Only when ..." is ignored unless that condition is met.
 
 ## Scenes, macros and switches
 
-These three have lists inside their settings:
+These three actions contain lists in their settings:
 
 ```json
 {"action": "scene", "label": "Storm", "settings": {"layers": [
@@ -172,12 +173,12 @@ These three have lists inside their settings:
 }}
 ```
 
-A timer needs at least one second in `minutes` and `seconds` together.
+A timer requires at least one second in total across `minutes` and `seconds`.
 
-## Sound with a direction
+## Directional sound
 
-With speakers in different places, each layer of a scene can come from its own: rain at the window, wind in the hall, and
-steps that go from one room to the next. `at` is when a layer starts, in seconds.
+With speakers in different places, each layer of a scene can play on its own speaker: rain at the window, wind in the
+hall, and footsteps that move from one room to the next. `at` is the number of seconds before a layer starts.
 
 ```json
 {"action": "scene", "label": "Somebody comes", "icon": "steps", "settings": {"layers": [
@@ -188,12 +189,12 @@ steps that go from one room to the next. `at` is when a layer starts, in seconds
 ]}}
 ```
 
-`"speaker"` can also be a list of speakers, or `"random"`. Speakers start within a fraction of a second of each other, but
-not exactly together, so this is for rooms and directions, not for stereo.
+`"speaker"` can also be a list of speakers, or `"random"`. Speakers start within a fraction of a second of each other,
+but not exactly together: this is suited to rooms and directions, not to stereo.
 
 ## All actions
 
-`soundboard actions` prints the same list, including your plug-ins.
+`soundboard actions` prints the same list, including any installed plug-ins.
 
 <!-- actions:start (made by tools/make_docs.py, don't edit by hand) -->
 
