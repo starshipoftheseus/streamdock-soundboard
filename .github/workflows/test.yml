@@ -33,3 +33,13 @@ jobs:
           text=${text//$'\r'/}
           text=${text//$'\n'/%0A}
           echo "::error title=Python ${{ matrix.python }}::$text"
+
+  zip:  # the ready-made version: make_zip.py also tries it out
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: python -B tools/make_zip.py

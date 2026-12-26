@@ -154,14 +154,19 @@ Don't count on anything else in `self.app`: it can change in any version.
 
 ## Extra Python packages
 
-The soundboard runs in its own `.venv` folder. Install what your plug-in needs there, from the soundboard's folder:
+The soundboard only sees its own packages, not those of another Python on the PC. The ready-made version keeps them in
+`python\packages`. To add one you need Python 3.12 (64-bit) from python.org as well, because the versions have to match:
 
 ```
-.venv\Scripts\python.exe -m pip install <package>
+py -3.12 -m pip install --target python\packages <package>
 ```
 
-Tell your users to do the same. If `.venv` is ever made again (after moving the folder, for example), extra packages
-have to be installed again. Check what a package is before you install it.
+If you run the soundboard from its source code (with `setup.cmd`), it is `.venv\Scripts\python.exe -m pip install <package>`.
+
+Tell your users to do the same, and check what a package is before you install it. Easier for everybody: use what is
+there already, which is `aiohttp`, `requests`, `numpy`, `Pillow` and Python's standard library. The ready-made version
+leaves out the parts of that for windows and installers (`tkinter`, `turtle`, `venv`, `ensurepip`), and packages that
+need a `.pth` file, such as `pywin32`, don't work in it.
 
 ## Trying it
 

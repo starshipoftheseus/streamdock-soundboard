@@ -16,7 +16,7 @@ import sys
 
 from aiohttp import web
 
-from . import APP_ID, CACHE, EXIT_CONFIG, EXIT_PORT_IN_USE, ICONS, LOGS, ROOT, SOUNDS, UserError, __version__, config, images, layout, library, pack
+from . import APP_ID, CACHE, EXIT_CONFIG, EXIT_PORT_IN_USE, ICONS, LOGS, ROOT, SOUNDS, UserError, __version__, config, images, layout, library, pack, windows
 from .board import Board, face, file_revision
 from .deck import POSITIONS
 from .player import Player
@@ -69,6 +69,7 @@ class Server:
             web.post("/api/press", self.press), web.post("/api/run", self.run_action), web.post("/api/page", self.page),
             web.post("/api/stop", self.stop), web.get("/api/config", self.get_config), web.put("/api/config", self.put_config),
             web.post("/api/speakers/find", self.find_speakers), web.post("/api/test", self.test), web.post("/api/quit", self.quit),
+            web.get("/api/windows", self.get_windows), web.put("/api/windows", self.put_windows),
         ])
 
     @web.middleware
@@ -77,7 +78,7 @@ class Server:
             if request.headers.get("Host", "").lower() not in self.hosts:
                 response = self.refuse("Wrong address.", 403)
             elif request.path not in ("/", "/status") and not hmac.compare_digest(request.headers.get("X-Token", "").encode(), self.token.encode()):
-                response = self.refuse("Wrong or missing token. Open the editor from the Start menu, or run: soundboard open", 403)
+                response = self.refuse("Wrong or missing token. Open the editor by starting Stream Dock Soundboard again, or run: soundboard open", 403)
             else:
                 response = await handler(request)
         except web.HTTPException as e:
@@ -416,6 +417,21 @@ class Server:
 
     async def test(self, request):
         return web.json_response({"dings": await self.board.player.test((await self.body(request)).get("speaker"))})
+
+    async def get_windows(self, _request):
+        return web.json_response({"autostart": windows.autostart(), "startMenu": windows.in_menu(),
+                                  "makersApp": await asyncio.to_thread(windows.makers_app_runs)})
+
+    async def put_windows(self, request):
+        """Start with Windows, or not; be in the Start menu, or not."""
+        change = {"autostart": windows.set_autostart, "startMenu": windows.set_menu_entry}
+        body = await self.body(request)
+        for name, on in body.items():
+            if name not in change or not isinstance(on, bool):
+                raise UserError('Send {"autostart": true or false, "startMenu": true or false}.')
+        for name, on in body.items():
+            await asyncio.to_thread(change[name], on)
+        return await self.get_windows(request)
 
     async def quit(self, _request):
         self.quitting.set()

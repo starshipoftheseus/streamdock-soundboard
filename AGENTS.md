@@ -15,8 +15,9 @@ deck. You can work with it through the command line, through MCP, or by editing 
 
 ## The fast path
 
-Run from this folder. `soundboard` below is `.venv\Scripts\python.exe -m soundboard`, or `soundboard.cmd` (`.\soundboard.cmd`
-in PowerShell). Use the first one for values with `&`, `|`, `<`, `>` or `^`: a .cmd file cuts them off there.
+Run from this folder. `soundboard` below is `python\python.exe -m soundboard`, or `soundboard.cmd` (`.\soundboard.cmd` in
+PowerShell). Use the first one for values with `&`, `|`, `<`, `>` or `^`: a .cmd file cuts them off there. (If there is no
+`python` folder but a `.venv`, this is the source code after `setup.cmd`: use `.venv\Scripts\python.exe` instead.)
 
 ```
 soundboard actions --json        what keys can do, with every setting, its type and default
@@ -130,14 +131,13 @@ The full list of actions and settings is `soundboard actions`; more about the fo
 `deck_status`, `see_deck` (returns a picture), `list_actions`, `list_sounds`, `get_layout`, `set_keys`, `edit_pages`,
 `use_layout`, `show_page`, `press_key`, `run_action`, `play_test`, `stop_sounds`.
 
-Run `setup.cmd` once first. Replace `C:\path\to\streamdock-soundboard` with where this folder really is. `PYTHONPATH`
-is needed because the assistant starts the program from somewhere else, and `-P` keeps files in that other folder out
-of it.
+Start the soundboard once first (`soundboard open`). Replace `C:\path\to\Stream Dock Soundboard` with where this folder
+really is.
 
 Claude Code:
 
 ```
-claude mcp add --env "PYTHONPATH=C:\path\to\streamdock-soundboard" --transport stdio streamdock-soundboard -- "C:\path\to\streamdock-soundboard\.venv\Scripts\python.exe" -P -m soundboard mcp
+claude mcp add --transport stdio streamdock-soundboard -- "C:\path\to\Stream Dock Soundboard\python\python.exe" -m soundboard mcp
 ```
 
 Claude Desktop (`claude_desktop_config.json`, then restart the app):
@@ -146,13 +146,15 @@ Claude Desktop (`claude_desktop_config.json`, then restart the app):
 {
   "mcpServers": {
     "streamdock-soundboard": {
-      "command": "C:\\path\\to\\streamdock-soundboard\\.venv\\Scripts\\python.exe",
-      "args": ["-P", "-m", "soundboard", "mcp"],
-      "env": {"PYTHONPATH": "C:\\path\\to\\streamdock-soundboard"}
+      "command": "C:\\path\\to\\Stream Dock Soundboard\\python\\python.exe",
+      "args": ["-m", "soundboard", "mcp"]
     }
   }
 }
 ```
+
+With the source code and `setup.cmd`, the program is `.venv\Scripts\python.exe`, the arguments are `-P -m soundboard mcp`,
+and the environment variable `PYTHONPATH` has to be the folder: the assistant starts it from somewhere else.
 
 ## Writing a plug-in
 

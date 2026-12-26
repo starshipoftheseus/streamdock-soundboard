@@ -1,7 +1,7 @@
 """Stream Dock Soundboard: sounds on HomePods, macros and plug-ins for a Stream Dock, without the maker's app."""
 from pathlib import Path
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 APP_ID = "streamdock-soundboard"
 
 ROOT = Path(__file__).resolve().parent.parent

@@ -4,6 +4,8 @@ config.json
 cache/
 logs/
 dist/
+python/
+*.exe
 __pycache__/
 *.pyc
 .pytest_cache/

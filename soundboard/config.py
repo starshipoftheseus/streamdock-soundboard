@@ -2,7 +2,10 @@
 import hashlib
 import hmac
 import json
+import os
+import re
 import secrets
+import tempfile
 
 from . import ROOT, UserError
 
@@ -33,7 +36,7 @@ def check(raw):
     if not isinstance(cfg["layout"], str):
         raise UserError('config.json: "layout" must be the name of a file in layouts/, without .json.')
     if not isinstance(cfg.get("token"), str) or len(cfg["token"]) < 16:
-        raise UserError('config.json has no "token". Run setup.cmd again, or: soundboard setup')
+        raise UserError('config.json has no "token". Run: soundboard setup')
     if not isinstance(cfg["speakers"], dict):
         raise UserError('config.json: "speakers" must be an object, like {"Kitchen": {"volume": 40}}.')
     speakers = {}
@@ -62,7 +65,7 @@ def load():
     try:
         raw = json.loads(FILE.read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
-        raise UserError("There is no config.json yet. Run setup.cmd first.") from None
+        raise UserError("There is no config.json yet. Open the soundboard once first, or run: soundboard setup") from None
     except json.JSONDecodeError as e:
         raise UserError(f"config.json isn't valid JSON (line {e.lineno}: {e.msg}).") from None
     except UnicodeDecodeError:
@@ -74,6 +77,26 @@ def save(cfg):
     tmp = FILE.with_suffix(".tmp")  # so a crash half-way can't leave a broken file
     tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(FILE)
+
+
+def make_first():
+    """Write a config.json to begin with, if there is none. True if it did. Raises UserError if this folder is no place
+    for the soundboard."""
+    probe = FILE.with_name(f"write-test-{os.getpid()}.tmp")
+    try:
+        probe.write_bytes(b"")
+        probe.unlink(missing_ok=True)
+    except OSError:
+        raise UserError(f"The soundboard keeps its settings in its own folder, but can't write to it:\n{ROOT}\n"
+                        "Move the whole folder somewhere else, for example to Documents, and start it there.") from None
+    if FILE.exists():
+        return False
+    # programs that open zips put a file you double-click there in a folder that is thrown away afterwards
+    inside = str(ROOT).casefold().removeprefix(tempfile.gettempdir().casefold())
+    if inside != str(ROOT).casefold() and re.search(r"[\\/]([^\\/]*\.zip(\.[^\\/]*)?|rar\$[^\\/]*|7z[^\\/.]*)([\\/]|$)", inside):
+        raise UserError('This is still inside the zip. Right-click the zip, choose "Extract All", and start the soundboard in the folder you get.')
+    save(check({"token": new_token()}))
+    return True
 
 
 def new_token():

@@ -196,7 +196,7 @@ if ($LASTEXITCODE -ne 0) { Write-Warning 'There is no Start menu entry now. Open
 Write-Step 'One thing before it starts'
 Write-Host 'The maker''s Stream Dock app must be closed (also in the tray next to the clock),'
 Write-Host 'because both programs would draw on the deck. Also stop it from starting with Windows.'
-if (Get-Process -Name 'Stream*Dock*' -ErrorAction SilentlyContinue) {
+if (Get-Process -Name 'Stream*Dock*' -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'Stream Dock Soundboard' }) {
     Write-Warning 'The Stream Dock app is running now. Close it.'
     if (-not $Yes) { [void](Read-Host 'Press Enter when it is closed') }
 }

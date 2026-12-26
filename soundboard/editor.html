@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stream Dock Soundboard</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAASFBMVEUdXcbU4PQhZ9RHe9C2y+2SseNmkdglZMkAf38/f78A//8mZMgAAP8lY8j8/P4ZWsQAAAAoYsYoXck6cs1Xh9QAVaokYshxmdvHBlq6AAAAGHRSTlPw/yP/////pwIEAUIB+//+ABgT//8Djv853QiCAAAA80lEQVR42oWT63KEIAyFA1Jtt/UkWVh5/zfdoDNdEcUMf+B8k4RcSERedlSflan+rIKQyLf4hebGaPEmGfCSZb6wxUTq6CtB4qsnrglvISoHnGIFTEJ+nx+PiLUPT7rXv4BIVSilZ61vgEPiBuA54ANg4D3AZuW1AOUyAI72QEpp3HRLMoVMGcj8D3DCxyKH4t/BXQKDQ+CM7cMnwPqZOQLjJWDXwVLOfQAd4CZEKUKgTpIn32wKlQ6FakttLh33moVjs47tDu6k3VcDo9XI5ePIKcl0M7S3Y3+/OP3V+9uWdzpb3ulXHut2ly332pi3VxF5A1cFNj9dw3zNAAAAAElFTkSuQmCC">
 <style>
 :root {
   color-scheme: light dark;
@@ -270,7 +270,7 @@ td { padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: mid
 <div id="toast" role="log" aria-live="polite"></div>
 <div id="locked" hidden><div>
   <h2>Open the editor from the soundboard</h2>
-  <p>This page needs a secret key to talk to your deck. Open it from the Start menu (<b>Stream Dock Soundboard</b>), or run <b>soundboard open</b>.</p>
+  <p>This page needs a secret key to talk to your deck. Open it by starting <b>Stream Dock Soundboard</b> again, or by clicking its icon next to the clock.</p>
 </div></div>
 <input type="file" id="importfile" accept=".json,.zip,application/json,application/zip" hidden>
 <input type="file" id="iconfile" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
@@ -2381,7 +2381,7 @@ let bannerSignature = "", seenErrors = null;
 function renderBanners() {
   const list = [];
   const deck = state?.deck;
-  if (!online) list.push(["bad", "Can't reach the soundboard. Trying again..." + (dirty() ? " Your changes are kept here and saved as soon as it answers." : " Start it from the Start menu if it was closed.")]);
+  if (!online) list.push(["bad", "Can't reach the soundboard. Trying again..." + (dirty() ? " Your changes are kept here and saved as soon as it answers." : " If it was closed, start Stream Dock Soundboard again.")]);
   else if (saveError) list.push(["bad", `Your changes are not saved: ${saveError}`, "Try again", () => { saveError = null; save(); }]);
   if (online && state?.layoutProblem) list.push(["bad", `This layout has a problem: ${state.layoutProblem}`]);
   if (online && deck && !deck.connected) list.push(["", "The deck isn't connected. You can still set everything up and try it here." + (deck.problem ? ` Reason: ${deck.problem}` : "")]);
@@ -2525,8 +2525,36 @@ async function openSpeakers() {
   speakerDialog = { draw, refresh: () => { for (const n of body.querySelectorAll("[data-speaker]")) n.textContent = stateText(n.dataset.speaker); } };
 }
 
+/* A tick box for something Windows does: start the soundboard when you sign in, or show it in the Start menu. */
+function windowsSwitch(name, label, now) {
+  const box = el("input", { type: "checkbox", id: `win-${name}`, checked: now[name], onchange: async () => {
+    box.disabled = true;
+    try { box.checked = (await api("PUT", "/api/windows", { [name]: box.checked }, { timeout: 70000 }))[name]; }
+    catch (e) { box.checked = !box.checked; fail(e); }
+    box.disabled = false;
+  } });
+  return el("label", { class: "check" }, box, label);
+}
+
+/* Shown once, the first time the editor opens. */
+async function welcome() {
+  const now = await api("GET", "/api/windows").catch(() => null);
+  const box = openDialog("Welcome", [
+    now?.makersApp ? el("div", { class: "alert", role: "alert" }, "The maker's Stream Dock app is running. Close it, also next to the clock: only one program can use the deck.") : null,
+    el("p", {}, "This page shows your deck. Click a key to change what it does, or drag a sound onto it. Changes are saved, and shown on the deck, right away. "
+      + "No deck yet? Set everything up now and plug it in later."),
+    el("div", { class: "field" }, el("span", { class: "title" }, "HomePods or other AirPlay speakers"),
+      el("div", {}, el("button", { type: "button", id: "welcomespeakers", onclick: async () => { box.close_(null); await openSpeakers(); $("findspeakers")?.click(); } }, "Find my speakers")),
+      el("div", { class: "help" }, "Without them, sounds play on this PC.")),
+    now ? windowsSwitch("autostart", "Start when I sign in to Windows", now) : null,
+    el("p", { class: "help" }, "The soundboard keeps running when you close this page. Its icon is next to the clock, perhaps behind the small arrow: "
+      + "click it to come back here, or right-click it to quit."),
+  ], [["Start", null, "primary"]]);
+}
+
 async function openSettings() {
-  try { cfg = await api("GET", "/api/config"); setActions(await api("GET", "/api/actions")); } catch (e) { return fail(e); }
+  let now = null;
+  try { cfg = await api("GET", "/api/config"); setActions(await api("GET", "/api/actions")); now = await api("GET", "/api/windows"); } catch (e) { return fail(e); }
   const number = (name, label, help, min, max, unit) => {
     const error = el("div", { class: "err", role: "alert" });
     return el("div", { class: "field" }, el("label", { htmlFor: `cfg-${name}` }, label),
@@ -2557,6 +2585,7 @@ async function openSettings() {
     number("deckOffMinutes", "Turn the deck's screen off after", "0 keeps it on. Pressing a key wakes it.", 0, 1440, "minutes"),
     number("latencyMs", "Speaker delay (latency)", "How far ahead sound is sent to speakers. Higher is steadier, lower reacts faster.", 250, 2000, "ms"),
     number("idleMinutes", "Let go of speakers after", "Minutes without sound before the connection to a speaker is closed. 0 keeps it open.", 0, 1440, "minutes"),
+    windowsSwitch("autostart", "Start when I sign in to Windows", now), windowsSwitch("startMenu", "Show in the Start menu", now),
     el("hr"), el("h3", {}, "Plug-ins"), plugins,
     el("div", {}, el("button", { type: "button", id: "reloadplugins", onclick: async (e) => {
       const button = e.target;
@@ -2850,7 +2879,7 @@ function showSide(which) {
 const hasFiles = (e) => !!e.dataTransfer?.types.includes("Files");
 
 function start() {
-  const hash = decodeURIComponent(location.hash.slice(1));
+  const [hash, first] = decodeURIComponent(location.hash.slice(1)).split(",");
   if (hash) {
     localStorage.setItem("soundboard.token", hash);
     history.replaceState(null, "", location.pathname);
@@ -2942,6 +2971,7 @@ function start() {
   });
   api("GET", "/api/config").then((c) => { cfg = c; }, () => {});
   poll();
+  if (first === "welcome") welcome();
 }
 start();
 </script>

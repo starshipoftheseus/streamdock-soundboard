@@ -10,7 +10,7 @@ from PIL import Image
 from yarl import URL
 
 from conftest import TOKEN, StubDeck, free_port, key, make_config, make_wav, pages, until
-from soundboard import UserError, config, layout, library, plugins, server, supervisor
+from soundboard import UserError, __version__, config, layout, library, plugins, server, supervisor, windows
 
 pytestmark = pytest.mark.usefixtures("speakers")
 
@@ -90,7 +90,7 @@ def test_the_page_and_status_need_no_token_and_give_nothing_away():
         client.session.headers.pop("X-Token")
         for host in (f"localhost:{srv.port}", f"LOCALHOST:{srv.port}", f"127.0.0.1:{srv.port}"):
             reply = await ask(client, "GET", "/status?nonce=abc", headers={"Host": host})
-            assert reply == {"app": "streamdock-soundboard", "version": "1.0.0", "proof": config.proof(TOKEN, "abc")}
+            assert reply == {"app": "streamdock-soundboard", "version": __version__, "proof": config.proof(TOKEN, "abc")}
             assert TOKEN not in str(reply) and config.proof(TOKEN, "abd") != reply["proof"]
         async with client.get("/") as page:
             text = await page.text()
@@ -543,7 +543,7 @@ def test_a_port_in_use_is_its_own_exit_code():
 def test_the_supervisor_knows_its_own_server():
     async def scenario(client, srv):
         cfg = {**srv.board.cfg, "token": TOKEN, "port": srv.port}
-        assert (await asyncio.to_thread(supervisor.running, cfg))["version"] == "1.0.0"
+        assert (await asyncio.to_thread(supervisor.running, cfg))["version"] == __version__
         await asyncio.to_thread(supervisor.refuse_another, cfg)
         other = {**cfg, "token": "x" * 24}
         assert await asyncio.to_thread(supervisor.running, other) is None
@@ -684,3 +684,19 @@ def test_icons_in_folders():
         assert [p["key"] for p in reply["problems"]] == ["2"]
 
     serve(scenario)
+
+
+def test_what_windows_does(monkeypatch):
+    done = []
+    monkeypatch.setattr(windows, "autostart", lambda: "autostart" in done)
+    monkeypatch.setattr(windows, "set_autostart", lambda on: done.append("autostart") if on else done.clear())
+    monkeypatch.setattr(windows, "programs", lambda: ["Stream Dock.exe"])
+
+    async def scenario(client, _srv):
+        assert await ask(client, "GET", "/api/windows") == {"autostart": False, "startMenu": False, "makersApp": True}
+        assert (await ask(client, "PUT", "/api/windows", {"autostart": True}))["autostart"] is True
+        for wrong in ({"autostart": "yes"}, {"autostart": False, "shell": True}):
+            await ask(client, "PUT", "/api/windows", wrong, status=400)
+
+    serve(scenario)
+    assert done == ["autostart"]

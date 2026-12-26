@@ -9,14 +9,12 @@ import copy
 import json
 import logging
 import os
-import subprocess
 import sys
 import time
-import webbrowser
 from pathlib import Path
 from urllib.parse import quote
 
-from . import ROOT, UserError, __version__, config, layout, library, mcp, plugins, supervisor
+from . import ROOT, UserError, __version__, config, layout, library, mcp, plugins, supervisor, windows
 
 PROBLEMS, CANT = 1, 2
 # plug-ins that fail to load are reported by the commands; a second copy of the warning on stderr would break --json
@@ -200,6 +198,7 @@ def cmd_setup(args):
 
 def cmd_start(_args):
     """start the soundboard server in the background"""
+    config.make_first()
     supervisor.ensure(config.load())
     return Result({"running": True}, "The soundboard server is running.")
 
@@ -258,12 +257,8 @@ def cmd_status(_args):
 
 def cmd_open(_args):
     """open the editor page (starts the server if needed)"""
-    cfg = config.load()
-    supervisor.ensure(cfg)
-    url = f"http://127.0.0.1:{cfg['port']}/"
-    if not webbrowser.open(url + "#" + cfg["token"]):
-        raise UserError('No web browser could be opened. Use the Start menu entry "Stream Dock Soundboard" (soundboard shortcut).')
-    return Result({"url": url}, "Opened the editor in your browser.")
+    first = config.make_first()
+    return Result({"url": supervisor.open_editor(config.load(), welcome=first)}, "Opened the editor in your browser.")
 
 
 def cmd_speakers(_args):
@@ -704,39 +699,18 @@ def cmd_stop_sounds(_args):
 
 
 # ---- Windows ---------------------------------------------------------------------------------------------------
-def _shortcut(path, target, arguments=""):
-    values = {"HPSB_LNK": str(path), "HPSB_TARGET": str(target), "HPSB_ARGS": arguments, "HPSB_DIR": str(ROOT)}
-    # Not with the better known WScript.Shell: it can't handle folders or user names in other alphabets
-    script = ("$ErrorActionPreference = 'Stop'; $folder = (New-Object -ComObject Shell.Application).NameSpace((Split-Path $env:HPSB_LNK)); "
-              "$s = $folder.ParseName((Split-Path $env:HPSB_LNK -Leaf)).GetLink; $s.Path = $env:HPSB_TARGET; "
-              "$s.Arguments = $env:HPSB_ARGS; $s.WorkingDirectory = $env:HPSB_DIR; $s.Save()")
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b"")  # it can only change shortcuts that are there
-        subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
-                       env={**os.environ, **values}, check=True, capture_output=True, stdin=subprocess.DEVNULL)
-    except (OSError, subprocess.CalledProcessError):
-        with contextlib.suppress(OSError):
-            path.unlink(missing_ok=True)
-        raise UserError("Windows didn't let us make the shortcut.") from None
-
-
-def _pythonw():
-    return Path(sys.executable).with_name("pythonw.exe")
-
-
 def cmd_autostart(args):
     """on or off: start when you sign in to Windows"""
     if args.state == "off":
-        supervisor.AUTOSTART.unlink(missing_ok=True)
+        windows.set_autostart(False)
         return Result({"autostart": False}, "It no longer starts with Windows.")
-    _shortcut(supervisor.AUTOSTART, _pythonw(), "-m soundboard run")
+    windows.set_autostart(True)
     return Result({"autostart": True}, "The soundboard now starts when you sign in.")
 
 
 def cmd_shortcut(_args):
     """add "Stream Dock Soundboard" to the Start menu"""
-    _shortcut(supervisor.MENU_ENTRY, _pythonw(), "-m soundboard open")
+    windows.set_menu_entry(True)
     return Result({"shortcut": "Stream Dock Soundboard"}, 'Added "Stream Dock Soundboard" to the Start menu.')
 
 
@@ -749,8 +723,7 @@ def cmd_uninstall(_args):
                 note = " The server is still running; end it in Task Manager."
         except UserError as e:
             note = f" Couldn't stop the server: {e}"
-    supervisor.AUTOSTART.unlink(missing_ok=True)
-    supervisor.MENU_ENTRY.unlink(missing_ok=True)
+    windows.forget()
     return Result({"uninstalled": not note}, f"Done. You can now delete this folder.{note}", CANT if note else 0)
 
 
@@ -761,6 +734,7 @@ def cmd_mcp(_args):
 
 def cmd_run(_args):
     """(used at startup) keep the server running"""
+    config.make_first()
     return supervisor.main(config.load())
 
 

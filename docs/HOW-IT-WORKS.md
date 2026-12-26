@@ -15,6 +15,7 @@ MCP server (AI) ────────┘                                     
 | File in `soundboard/` | Does |
 |---|---|
 | `supervisor.py` | Starts the server, restarts it if it stops or hangs; also the HTTP client used by the command line and MCP. |
+| `tray.py`, `windows.py` | The icon next to the clock; the Start menu entry and starting with Windows. |
 | `server.py` | The local HTTP API and the editor page. |
 | `board.py` | Pages and folders, keys, presses, following the program in front, redrawing what changed. |
 | `action.py` | `Action` and `Field`: one description draws the form, checks files and informs AI tools. |
@@ -30,7 +31,11 @@ MCP server (AI) ────────┘                                     
 Everything runs in one asyncio loop; only the deck driver, drawing, decoding and the PC's sound device use threads.
 The server notices when the layout file changes, so editing it by hand or with a tool is as good as using the editor.
 
-`SOUNDBOARD_NO_DECK=1` runs without touching USB, `SOUNDBOARD_SILENT=1` without making a sound on the PC.
+The first start writes `config.json` with a new secret token. The program never writes outside its own folder, except for
+the two shortcuts you can switch on (start with Windows, Start menu).
+
+`SOUNDBOARD_NO_DECK=1` runs without touching USB, `SOUNDBOARD_SILENT=1` without making a sound on the PC, and
+`SOUNDBOARD_NO_TRAY=1` without the icon next to the clock.
 
 ## The USB protocol
 
@@ -76,7 +81,7 @@ The server can press keys, type and run commands, so:
 - it listens on `127.0.0.1` only; nothing else on the network can reach it,
 - every request except the empty editor page and `/status` needs the secret token from `config.json` in the
   `X-Token` header,
-- before the command line, the MCP server or the Start menu entry sends that token, `/status` has to show that it is
+- before the command line, the MCP server or the exe sends that token, `/status` has to show that it is
   the server of the same folder and `config.json` (an HMAC of a random number with the token),
 - the `Host` header must be `127.0.0.1` or `localhost` with the right port, which stops web pages that point their own
   domain name at your PC,
@@ -103,7 +108,26 @@ keys and layouts from other people do whatever they say, with your rights.
 
 Tests never touch a real deck, speaker or keyboard. After changing an action's settings run
 `python tools/make_docs.py` (with the `.venv` Python) to bring [LAYOUTS.md](LAYOUTS.md) up to date; a test checks it.
-`python tools/make_zip.py` packs a release without anything of your own.
+
+## Building it
+
+```
+setup.cmd                                                 once: makes .venv, with the packages
+.venv\Scripts\python.exe tools\make_zip.py               makes dist\Stream-Dock-Soundboard-<version>.zip
+```
+
+`setup.cmd` is also the way to run the program from its source code. It needs Python 3.12 to 3.14 (64-bit); for the zip,
+use one from python.org. The zip has:
+
+- `python\`: the Python that ran `make_zip.py`, without what isn't needed. The file `python3xx._pth` in it makes Python
+  ignore everything outside the program's folder, such as `PYTHONPATH` and other Pythons on the PC.
+- `python\packages\`: exactly the packages in `requirements.txt` and `constraints.txt`, with their licences.
+- `Stream Dock Soundboard.exe`: a small starter (`tools/launcher.cs`), made with the C# compiler that is part of Windows.
+  It runs `python\pythonw.exe -m soundboard open` and shows what goes wrong. It isn't signed.
+- the program itself, as it is here, without the tests and tools.
+
+`make_zip.py` stops if a file needs something that a PC with only Windows doesn't have, if a licence text is missing, or
+if the result doesn't run. Your own settings, sounds and layouts never go into the zip.
 
 To publish a version: change `__version__` in `soundboard/__init__.py`, commit, and upload a tag with the same number
-(`git tag v1.0.1`, then `git push origin v1.0.1`). GitHub then runs the tests, builds the zip and makes the release.
+(`git tag v1.2.0`, then `git push origin v1.2.0`). GitHub then runs the tests, builds the zip and makes the release.

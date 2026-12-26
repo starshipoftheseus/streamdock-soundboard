@@ -1,8 +1,8 @@
-**To install:** download `streamdock-soundboard-….zip` below (not "Source code"), unzip it to a folder where it can stay,
-and double-click `setup.cmd`. The [README](https://github.com/starshipoftheseus/streamdock-soundboard#readme) has the rest.
+**To start:** download `Stream-Dock-Soundboard-….zip` below (not "Source code"), right-click it and choose "Extract All", and
+double-click **Stream Dock Soundboard** in the folder. There is nothing to install, and the folder can go on a USB stick.
 
-You need Windows 10 or 11. The deck is a Mirabox Stream Dock 293S V3; you can set everything up before you have it.
-HomePods or other AirPlay speakers are optional.
+Windows may warn you, because the program isn't signed: choose "More info" and "Run anyway".
 
-Updating? Run `soundboard stop`, unzip the new version somewhere else, copy everything in it into your soundboard folder
-(let Windows replace the files), and double-click `setup.cmd`. Your own settings, layouts and sounds stay.
+You need Windows 10 or 11 (64-bit). The deck is a Mirabox Stream Dock 293S V3; you can set everything up before you have
+it. HomePods or other AirPlay speakers are optional. The [README](https://github.com/starshipoftheseus/streamdock-soundboard#readme) has the rest,
+also about [updating](https://github.com/starshipoftheseus/streamdock-soundboard#update).

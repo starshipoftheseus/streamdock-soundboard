@@ -10,28 +10,34 @@ keys, without the maker's app.
 ## What you need
 
 - A Stream Dock 293S V3: 15 keys with little screens and a side display (USB id 6603:1014).
-- A PC with Windows 10 or 11, and an internet connection while installing.
+- A PC with Windows 10 or 11 (64-bit).
 - HomePods or other AirPlay speakers if you want sound in the room. Without them, sounds play on the PC.
 
-## Install
+## Start
 
-1. Download `streamdock-soundboard-….zip` from the [latest release](https://github.com/starshipoftheseus/streamdock-soundboard/releases/latest)
-   and **unzip it** (right-click, "Extract All") to a folder where it can stay, for example in Documents.
+1. Download `Stream-Dock-Soundboard-….zip` from the [latest release](https://github.com/starshipoftheseus/streamdock-soundboard/releases/latest),
+   right-click it and choose "Extract All". Put the folder where it can stay, for example in Documents, or on a USB
+   stick.
 2. Close the maker's Stream Dock app if you have it, also in the tray next to the clock.
-3. Double-click **`setup.cmd`** and answer its questions.
+3. Double-click **Stream Dock Soundboard** (the `.exe`) in the folder. The editor opens in your browser.
 
-Setup finds Python (or tells you how to get it), installs what is needed into the folder itself, looks for your
-speakers, starts the soundboard and opens the editor. You can run it again at any time, for example after moving the
-folder. If Windows warns you about a file from the internet, read what it says before you go on.
+There is nothing to install: everything the program needs is in that folder, and everything you make stays in it. To
+move to another place or another PC, move the folder.
+
+**Windows may warn you** ("Windows protected your PC"), because the program isn't signed; that takes a certificate that
+costs money every year. If you downloaded it from this page, choose "More info" and "Run anyway". You can also
+[build it yourself](docs/HOW-IT-WORKS.md#building-it).
 
 ## The first five minutes
 
-1. **Open the editor**: "Stream Dock Soundboard" in the Start menu. It is a page in your browser that only this PC can
-   reach.
+1. **The icon next to the clock** (perhaps behind the small arrow) shows that the soundboard is running. Click it to open
+   the editor, a page in your browser that only this PC can reach. Right-click it to stop all sounds, to start with
+   Windows, or to quit.
 2. **Put a sound on a key**: click a key and choose what it does, or drag a sound from the list on the left onto it.
    Your own mp3, wav, ogg or flac files can be dragged in from Explorer. Changes show on the deck at once.
-3. **HomePods**: in the Home app on your iPhone, open the home settings and set **Allow Speaker & TV Access** to
-   **Anyone on the Same Network**. The PC must be on the same network as the speakers.
+3. **HomePods**: click "Speakers" at the top, then "Find speakers". The PC must be on the same network as they are. In
+   the Home app on your iPhone, open the home settings and set **Allow Speaker & TV Access** to **Anyone on the Same
+   Network**. If Windows asks whether Python may use your network, allow it for private networks.
 4. **More room**: add pages or folders (like on a phone), and page buttons at the bottom right if you like them.
 
 The example layout has three pages (Ambience, Effects, PC) and a folder (Doors) to try and to change.
@@ -57,7 +63,7 @@ All of them with their settings: [docs/LAYOUTS.md](docs/LAYOUTS.md).
 
 ## No deck yet?
 
-You don't need it to get started. Install the program and set everything up in the editor: it shows the deck as it
+You don't need it to get started. Start the program and set everything up in the editor: it shows the deck as it
 will look, and a click on "Press" tries a key. When you plug the deck in, your keys appear on it.
 
 ## Your own sounds and icons, and packs
@@ -97,22 +103,24 @@ soundboard --help                  everything else
 ```
 
 In PowerShell write `.\soundboard.cmd`. If a value has a `&`, `|`, `<`, `>` or `^` in it, as web addresses often do, use the
-editor, or write `.venv\Scripts\python.exe -m soundboard` instead of `soundboard`.
+editor, or write `python\python.exe -m soundboard` instead of `soundboard`.
 
-## Update, or move to another PC
+## Update
 
-- **Update**: run `soundboard stop`, unzip the new version somewhere else, copy everything in it into your soundboard
-  folder (let Windows replace the files), and double-click `setup.cmd`. Your settings, layouts, sounds and plug-ins
-  aren't in the zip, so they stay as they are.
-- **Another PC or another place**: run `soundboard stop`, copy the whole folder, and double-click `setup.cmd` in the copy.
+Right-click the icon next to the clock and choose "Quit". Unzip the new version, and drag its `Stream Dock Soundboard`
+folder to where the old one is, so that Windows asks to replace the files; say yes. Your settings, layouts, sounds and
+plug-ins aren't in the zip, so they stay as they are.
+
+(Version 1.0.0, with `setup.cmd`: run `soundboard uninstall` in its folder, start the new version once, quit it, and copy
+what is yours into the new folder.)
 
 What is yours: `config.json`, `layouts/`, `sounds/`, and what you added to `plugins/` and `icons/`.
 
 ## Uninstall
 
-Run `soundboard uninstall` in the folder (see above; it stops the soundboard and removes it from the Start menu and
-from startup), then delete the folder. Copy your own sounds and layouts out first if you want to keep them. Python
-stays installed; you can remove it in Windows Settings.
+1. In the editor, under "Settings", untick "Start when I sign in to Windows" and "Show in the Start menu".
+2. Right-click the icon next to the clock and choose "Quit".
+3. Copy your own sounds and layouts out of the folder if you want to keep them, and delete the folder.
 
 ## Something wrong, or an idea?
 

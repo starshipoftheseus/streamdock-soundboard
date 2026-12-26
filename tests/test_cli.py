@@ -7,7 +7,7 @@ from urllib.parse import unquote
 
 import pytest
 
-from soundboard import APP_ID, UserError, config, layout, library, plugins, supervisor
+from soundboard import APP_ID, UserError, __version__, config, layout, library, plugins, supervisor, windows
 from soundboard import __main__ as cli
 from soundboard.action import Action, Field
 
@@ -73,7 +73,7 @@ class FakeServer:
 
     def answer(self, method, path, body):
         if path.startswith("/status"):
-            return {"app": APP_ID, "version": "1.0.0", "proof": config.proof(self.token, path.partition("nonce=")[2])}
+            return {"app": APP_ID, "version": __version__, "proof": config.proof(self.token, path.partition("nonce=")[2])}
         if path == "/api/state":
             return {"deck": {"connected": False, "name": None, "problem": "No deck.", "off": False}, "layout": "example",
                     "page": "Main", "pages": ["Main"], "speakers": {"local": {"state": "idle", "volume": 100}}, "playing": [],
@@ -132,8 +132,6 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setattr(library, "SOUNDS", root / "sounds")
     monkeypatch.setattr(library, "ICONS", root / "icons")
     monkeypatch.setattr(config, "FILE", root / "config.json")
-    monkeypatch.setattr(supervisor, "AUTOSTART", root / "startup.lnk")
-    monkeypatch.setattr(supervisor, "MENU_ENTRY", root / "menu.lnk")
     monkeypatch.setattr(plugins, "load", lambda: ({"say": Say, "page": Page, "folder": Folder}, []))
 
     def never(*_args, **_kwargs):
@@ -141,8 +139,7 @@ def home(tmp_path, monkeypatch):
 
     monkeypatch.setattr(supervisor, "start_in_background", lambda cfg: bool(supervisor.running(cfg)))
     monkeypatch.setattr(cli, "find_speakers", never)
-    monkeypatch.setattr(cli, "_shortcut", never)
-    monkeypatch.setattr(cli.webbrowser, "open", never)
+    monkeypatch.setattr(supervisor.webbrowser, "open", never)
     config.save({"port": closed_port(), "token": TOKEN, "layout": "example", "speakers": {}})
     layout.save("example", {"pages": [{"name": "Main", "keys": {"1": {"action": "say", "label": "Hi ☕", "settings": {"text": "hi"}}}}]})
     return root
@@ -317,19 +314,62 @@ def test_server_commands(server, run, tmp_path):
 
 def test_open_keeps_the_token_off_the_screen(server, run, monkeypatch):
     opened = []
-    monkeypatch.setattr(cli.webbrowser, "open", lambda url: opened.append(url) or True)
+    monkeypatch.setattr(supervisor.webbrowser, "open", lambda url: opened.append(url) or True)
     result = run("open", "--json")
     assert opened == [f"http://127.0.0.1:{server.port}/#{TOKEN}"] and TOKEN not in result[1]
+    monkeypatch.setattr(supervisor.webbrowser, "open", lambda url: False)
+    assert "browser" in run("open")[2]
+
+
+def test_the_first_open_needs_no_setup(home, run, monkeypatch):
+    config.FILE.unlink()
+    opened = []
+    monkeypatch.setattr(supervisor, "start_in_background", lambda cfg: True)
+    monkeypatch.setattr(supervisor, "refuse_another", lambda cfg: None)
+    monkeypatch.setattr(supervisor.webbrowser, "open", lambda url: opened.append(url) or True)
+    assert run("open")[0] == 0 and run("open")[0] == 0
+    address = f"http://127.0.0.1:8765/#{config.load()['token']}"
+    assert opened == [address + ",welcome", address]
+
+
+def test_opened_twice_in_a_row(home, monkeypatch):
+    """The second one finds the port taken, by the first one."""
+    monkeypatch.undo()
+    cfg = config.check({"port": closed_port(), "token": TOKEN})
+
+    class Second:
+        def poll(self):
+            return supervisor.EXIT_PORT_IN_USE
+
+    answers = [None, None, None, {"app": APP_ID}, {"app": APP_ID}]
+    monkeypatch.setattr(supervisor.subprocess, "Popen", lambda *_a, **_k: Second())
+    monkeypatch.setattr(supervisor, "running", lambda cfg: answers.pop(0) if answers else {"app": APP_ID})
+    assert supervisor.start_in_background(cfg) is True
+    monkeypatch.setattr(supervisor, "running", lambda cfg: None)
+    monkeypatch.setattr(supervisor, "wait_until", lambda check, seconds: check())
+    with pytest.raises(UserError, match="Another program"):
+        supervisor.start_in_background(cfg)
 
 
 def test_shortcuts(home, run, monkeypatch):
     made = []
-    monkeypatch.setattr(cli, "_shortcut", lambda path, _target, arguments="": made.append(path) or path.write_text(arguments))
+
+    def write(path, target, arguments):
+        made.append((path.name, arguments))
+        path.write_bytes((str(windows.ROOT) + "\x03" + arguments).encode("utf-16-le"))
+
+    monkeypatch.setattr(windows, "_write_shortcut", write)
+    assert not data(run("status", "--json"))["autostart"]
     assert run("autostart", "on")[0] == 0 and run("shortcut")[0] == 0
-    assert made == [supervisor.AUTOSTART, supervisor.MENU_ENTRY]
-    assert supervisor.MENU_ENTRY.read_text() == "-m soundboard open"
+    assert made == [("startup.lnk", "-m soundboard run"), ("menu.lnk", "-m soundboard open")]
+    assert data(run("status", "--json"))["autostart"]
     assert run("uninstall")[0] == 0
-    assert not supervisor.AUTOSTART.exists() and not supervisor.MENU_ENTRY.exists()
+    assert not windows.AUTOSTART.exists() and not windows.MENU_ENTRY.exists()
+
+
+def test_the_makers_app_is_a_problem(home, run, monkeypatch):
+    monkeypatch.setattr(windows, "programs", lambda: ["explorer.exe", "Stream Dock.exe"])
+    assert "maker" in run("status")[1]
 
 
 # ---- every page, and folders --------------------------------------------------------------------------------------

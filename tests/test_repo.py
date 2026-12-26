@@ -2,6 +2,8 @@
 import importlib.util
 import json
 import re
+import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -19,7 +21,8 @@ def tool(name):
     return module
 
 
-project_files = tool("make_zip").project_files
+make_zip = tool("make_zip")
+project_files = make_zip.project_files
 TEXT = {".py", ".md", ".json", ".txt", ".cmd", ".ps1", ".yml", ".yaml", ".toml", ".ini", ".html", ".js", ".css", ".svg"}
 TEXT_NAMES = {"LICENSE", ".gitignore", ".gitattributes"}
 
@@ -117,3 +120,30 @@ def test_windows_scripts_have_windows_line_endings():
     for name in ("setup.cmd", "soundboard.cmd", "setup.ps1"):
         data = (root / name).read_bytes()
         assert data.count(b"\r\n") == data.count(b"\n") > 5, name
+
+
+# ---- the ready-made version --------------------------------------------------------------------------------------
+def test_what_is_left_out_of_the_packages():
+    out = ["numpy/tests/test_x.py", "numpy/f2py/a.py", "numpy/_core/include/x.h", "numpy/core.pyi", "bin/idna.exe", "x-1.dist-info/RECORD", "a/x.lib"]
+    stays = ["numpy/linalg/lib.py", "numpy/latest.py", "x-1.dist-info/licenses/numpy/_core/include/LICENSE.txt", "x-1.dist-info/licenses/bin/COPYING",
+             "x-1.dist-info/METADATA", "zeroconf/_cache.py", "zeroconf/_cache.pxd", "zeroconf/_cache.cp312-win_amd64.pyd", "certifi/cacert.pem"]
+    assert [p for p in out + stays if make_zip.NOT_IN_PACKAGES.search(p)] == out
+
+
+def test_missing_dlls_are_noticed(tmp_path):
+    here = Path(sys.base_prefix)
+    assert "KERNEL32.dll" in make_zip.imported_dlls(here / "python.exe")
+    shutil.copy(here / "python.exe", tmp_path)
+    assert [text for text in make_zip.missing_dlls(tmp_path) if "python3" in text]
+    for name in here.glob("*.dll"):
+        shutil.copy(name, tmp_path)
+    assert make_zip.missing_dlls(tmp_path) == []
+
+
+def test_missing_licences_are_noticed(tmp_path):
+    for name, text in {"a": "Name: a\nLicense-File: LICENSE\nLicense-File: more/NOTICE\n\nLicense-File: only text", "b": "Name: b\n", "c": "Name: c\n"}.items():
+        (tmp_path / f"{name}-1.dist-info" / "licenses").mkdir(parents=True)
+        (tmp_path / f"{name}-1.dist-info" / "METADATA").write_text(text, encoding="utf-8")
+    (tmp_path / "a-1.dist-info" / "licenses" / "LICENSE").touch()
+    (tmp_path / "b-1.dist-info" / "LICENCE.txt").touch()
+    assert make_zip.without_licence(tmp_path) == ["a-1.dist-info: more/NOTICE", "c-1.dist-info"]

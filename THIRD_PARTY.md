@@ -1,8 +1,18 @@
 # Other people's work
 
-Stream Dock Soundboard is under the [MIT licence](LICENSE). It doesn't include any of the packages below: `setup.cmd`
-downloads them from [PyPI](https://pypi.org) into the `.venv` folder on your PC, each under its own licence. The
-licences here are the ones the packages state about themselves; their full texts are in `.venv\Lib\site-packages`.
+Stream Dock Soundboard is under the [MIT licence](LICENSE). The ready-made version (the zip with the exe) comes with the
+work of others below, each part under its own licence. The source code doesn't include any of it: `setup.cmd` downloads
+the packages from [PyPI](https://pypi.org).
+
+The licences here are the ones the packages state about themselves. Their full texts, also for the libraries inside them
+(OpenBLAS in numpy, for example, or FreeType in Pillow), are in `python\packages\<package>.dist-info`, or
+`.venv\Lib\site-packages` with the source code.
+
+## Python
+
+The folder `python\` holds [Python](https://www.python.org) for Windows from the Python Software Foundation, unchanged except
+that parts nobody needs here were left out. Its licence, and those of what it comes with (such as OpenSSL, SQLite and
+Microsoft's runtime files), are in `python\LICENSE.txt`.
 
 ## Packages it asks for
 
@@ -48,6 +58,11 @@ Their versions are in [constraints.txt](constraints.txt).
 | urllib3 | MIT |
 | yarl | Apache-2.0 |
 | zeroconf | LGPL-2.1-or-later |
+
+zeroconf (LGPL) and certifi (MPL) are included unchanged, only without their tests. Their source code is next to the compiled
+files in `python\packages`, and at [python-zeroconf](https://github.com/python-zeroconf/python-zeroconf) and
+[python-certifi](https://github.com/certifi/python-certifi). You may change or replace them: exchange the files in that
+folder.
 
 For developers only (`requirements-dev.txt`): pytest (MIT), colorama (BSD), iniconfig (MIT), packaging
 (Apache-2.0 OR BSD-2-Clause), pluggy (MIT), Pygments (BSD-2-Clause).

@@ -1,4 +1,4 @@
-"""Draws the key icons (icons/*.png). Run: python tools/make_icons.py"""
+"""Draws the key icons (icons/*.png) and the one of the program (soundboard/app.ico). Run: python tools/make_icons.py"""
 import math
 from pathlib import Path
 
@@ -497,8 +497,23 @@ def icon(shape, size=SIZE, colour=(255, 255, 255)):
     return img
 
 
+def app_icon(size):
+    """A blue key with a speaker on it."""
+    key, sign = Pen(), Pen()
+    key.box(3, 3, 93, 93, 20)
+    speaker(sign)
+    white = Image.new("L", key.mask.size, OFF)
+    white.paste(sign.mask.resize([v * 84 // 100 for v in sign.mask.size]), [v * 8 // 100 for v in sign.mask.size])
+    img = Image.new("RGBA", key.mask.size, (37, 99, 200, 0))
+    img.paste((255, 255, 255, 0), mask=white)
+    img.putalpha(key.mask)
+    return img.resize((size, size), Image.Resampling.LANCZOS)
+
+
 def main():
     (ROOT / "icons").mkdir(exist_ok=True)
+    sizes = [app_icon(n) for n in (256, 64, 48, 40, 32, 24, 20, 16)]
+    sizes[0].save(ROOT / "soundboard" / "app.ico", sizes=[i.size for i in sizes], append_images=sizes[1:])
     for shape in ICONS:
         icon(shape).save(ROOT / "icons" / f"{icon_name(shape)}.png", optimize=True)
     print(f"Drew {len(ICONS)} icons.")

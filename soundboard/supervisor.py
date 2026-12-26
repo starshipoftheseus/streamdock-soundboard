@@ -6,25 +6,23 @@ import http.client
 import json
 import logging
 import logging.handlers
-import os
 import secrets
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
-from pathlib import Path
+import webbrowser
 
-from . import APP_ID, EXIT_CONFIG, EXIT_PORT_IN_USE, LOGS, ROOT, UserError, config
+from . import APP_ID, EXIT_CONFIG, EXIT_PORT_IN_USE, LOGS, ROOT, UserError, config, tray, windows
 
 CHECK_EVERY_S = 5
 STARTUP_S = 20
-NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-PROGRAMS = Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
-AUTOSTART = PROGRAMS / "Startup" / "Stream Dock Soundboard.lnk"
-MENU_ENTRY = PROGRAMS / "Stream Dock Soundboard.lnk"
+QUIT_S = 6  # how long the server gets to say goodbye to the deck and the speakers
 log = logging.getLogger("supervisor")
+quitting = threading.Event()  # set when somebody chose "Quit" on the icon next to the clock
 _opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never send 127.0.0.1 through a proxy
 
 
@@ -82,20 +80,16 @@ def refuse_another(cfg):
                         "Windows and in again.")
 
 
-def _python():
-    """pythonw.exe has no window, so nothing shows up on screen."""
-    return sys.executable.replace("python.exe", "pythonw.exe")
-
-
 def start_in_background(cfg):
     """Start the supervisor on its own and wait until the server answers. True if it does."""
     if running(cfg):
         return True
     detached = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    started = subprocess.Popen([_python(), "-m", "soundboard", "run"], cwd=ROOT, creationflags=detached, close_fds=True,
+    started = subprocess.Popen([windows.pythonw(), "-m", "soundboard", "run"], cwd=ROOT, creationflags=detached, close_fds=True,
                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     wait_until(lambda: running(cfg) or started.poll() is not None, STARTUP_S)
-    if started.poll() == EXIT_PORT_IN_USE:
+    # opened twice in a row: the other one was first, and is ours too
+    if started.poll() == EXIT_PORT_IN_USE and not wait_until(lambda: running(cfg), 3):
         raise UserError(f"Another program is using port {cfg['port']}. Change \"port\" in config.json to another number from 1024 to 65535.")
     return bool(running(cfg))
 
@@ -105,6 +99,15 @@ def ensure(cfg):
     refuse_another(cfg)
     if not start_in_background(cfg):
         raise UserError("The server didn't start. Look in logs/server.log for the reason.")
+
+
+def open_editor(cfg, welcome=False):
+    """Show the editor in the browser, and start the server if it isn't running. Returns the address without the token."""
+    ensure(cfg)
+    url = f"http://127.0.0.1:{cfg['port']}/"
+    if not webbrowser.open(f"{url}#{cfg['token']}{',welcome' if welcome else ''}"):
+        raise UserError("No web browser could be opened. Choose a standard browser in the Windows settings (Apps, Default apps).")
+    return url
 
 
 def request(cfg, method, path, body=None, timeout=10, raw=False):
@@ -124,12 +127,22 @@ def stop(cfg):
     return wait_until(lambda: not running(cfg), 10)
 
 
+def quit_here(cfg):
+    """Quit, chosen in the very process that keeps the server running. So it works as well when the server hangs or
+    can't start, or when config.json was changed since."""
+    quitting.set()
+    with contextlib.suppress(UserError):
+        call(cfg, "POST", "/api/quit", {}, timeout=QUIT_S)
+
+
 def status_report(cfg, local_problems):
     """Everything about how things are, without the token. local_problems() is used while no server is running."""
     report = {"server": {"running": False, "url": f"http://127.0.0.1:{cfg['port']}/"}, "deck": None,
               "layout": cfg["layout"], "page": None, "pages": [], "speakers": {}, "playing": [], "errors": [],
-              "problems": [], "autostart": AUTOSTART.is_file()}
+              "problems": [], "autostart": windows.autostart()}
     problems = report["problems"]
+    if windows.makers_app_runs():
+        problems.append({"message": "The maker's Stream Dock app is running. Close it, also next to the clock: only one program can use the deck."})
     if not running(cfg):
         report["speakers"] = {name: {"volume": sp["volume"]} for name, sp in cfg["speakers"].items()}
         try:
@@ -172,36 +185,60 @@ def main(cfg):
     if running(cfg):
         log.info("already running")
         return 0
+    try:
+        windows.follow_move()
+    except (OSError, UserError) as e:
+        log.warning("the shortcuts still point to the old folder: %s", e)
+    icon = tray.Tray(sys.modules[__name__], cfg)
+    try:
+        return _keep_running(cfg, icon)
+    finally:
+        icon.close()
+
+
+def _keep_running(cfg, icon):
     wait = 1
     while True:
         started = time.monotonic()
-        child = subprocess.Popen([_python(), "-m", "soundboard", "serve"], cwd=ROOT, creationflags=NO_WINDOW,
+        child = subprocess.Popen([windows.pythonw(), "-m", "soundboard", "serve"], cwd=ROOT, creationflags=windows.NO_WINDOW,
                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        code = _watch(child, cfg)
-        if code == 0:
+        icon.cfg = cfg
+        code = _watch(child, cfg, icon)
+        if code == 0 or quitting.is_set():
             return 0
         if code in (EXIT_CONFIG, EXIT_PORT_IN_USE):  # trying again won't help; server.log says what's wrong
             log.error("the server can't start, see server.log")
             return code
         wait = 1 if time.monotonic() - started > 60 else min(wait * 2, 60)
         log.warning("the server stopped (code %s), starting it again in %d s", code, wait)
-        time.sleep(wait)
+        if quitting.wait(wait):
+            return 0
         with contextlib.suppress(UserError):  # the server reads it again too, and the port may have changed
             cfg = config.load()
 
 
-def _watch(child, cfg):
+def _watch(child, cfg, icon):
     """Wait for the server to end. If it hangs, end it."""
-    started, misses = time.monotonic(), 0
+    started, misses, check, end = time.monotonic(), 0, 0, None
     while True:
         try:
-            return child.wait(CHECK_EVERY_S)
+            return child.wait(0.5)
         except subprocess.TimeoutExpired:
-            pass
+            now = time.monotonic()
+        if quitting.is_set():
+            end = end or now + QUIT_S
+            if now > end:
+                log.warning("the server doesn't quit, ending it")
+                child.kill()
+                return child.wait()
+            continue
+        if now < check:
+            continue
         if _status(cfg)[0]:
-            misses = 0
+            misses, check = 0, now + CHECK_EVERY_S
+            icon.start()  # not before: if another copy has the port, there would be two icons for a moment
         elif time.monotonic() - started > STARTUP_S:
-            misses += 1
+            misses, check = misses + 1, now + CHECK_EVERY_S
             if misses >= 3:
                 log.warning("the server doesn't answer, ending it")
                 child.kill()

@@ -70,7 +70,7 @@ editor.
 ## The editor and the server
 
 **The page says to open it from the soundboard.**
-It needs a secret that only this PC knows. Use "Stream Dock Soundboard" in the Start menu, or `soundboard open`.
+It needs a secret that only this PC knows. Click the soundboard's icon next to the clock, or start the program again.
 
 **The server doesn't start.**
 Look in `logs/server.log`. If it says the port is already used, change `"port"` in `config.json` to another number
@@ -82,16 +82,36 @@ Two folders with a soundboard can't share a port and a deck. Run `soundboard sto
 gone, or its `config.json` was deleted, sign out of Windows and in again.
 
 **You moved the folder.**
-Run `setup.cmd` again. It repairs the Python set-up and points the Start menu and startup entries to the new place.
+Start the program once from its new place: "Start with Windows" and the Start menu entry then follow by themselves. If
+Windows asks again whether Python may use your network, allow it: for Windows it is a new program.
 
-## Setup
+**There is no icon next to the clock.**
+Look behind the small arrow there; you can drag the icon out of it. If the soundboard isn't running, double-click
+`Stream Dock Soundboard.exe`.
 
-**No Python.** Install Python 3.13 (64-bit) from <https://www.python.org/downloads/> and run `setup.cmd` again.
+## Starting for the first time
 
-**The packages couldn't be installed.** Check the internet connection (a company proxy or virus scanner can block it)
-and run `setup.cmd` again. If the folder's path is very long, move the folder somewhere shorter.
+**"Windows protected your PC".**
+Windows says this about programs it doesn't know that aren't signed. If you got the zip from the
+[project's own page](https://github.com/starshipoftheseus/streamdock-soundboard/releases), choose "More info" and "Run
+anyway". On a PC with **Smart App Control** switched on there is no such choice, and the program can't be used.
 
-**It still doesn't load.** Delete the `.venv` folder and run `setup.cmd` again.
+**"The files that belong to this program aren't next to it", or "This is still inside the zip".**
+Right-click the zip, choose "Extract All", and start the program in the folder that makes. The exe can't be used on its
+own; to have it somewhere else, for example on your desktop, make a shortcut to it.
+
+**"Can't write to it".**
+The program keeps your settings in its own folder. Move the whole folder out of `Program Files`, or off a stick that
+is write-protected.
+
+**A virus scanner takes a file away.**
+Unzip the program again and tell the scanner to allow the folder. If you'd rather not, [build it
+yourself](HOW-IT-WORKS.md#building-it), or run it from the source code with `setup.cmd`.
+
+**Running from the source code: `setup.cmd` stops.**
+Without Python, install Python 3.13 (64-bit) from <https://www.python.org/downloads/> and run it again. If the packages
+can't be installed, check the internet connection (a company proxy or virus scanner can block it). If it still doesn't
+load, delete the `.venv` folder and run `setup.cmd` again; also do that after moving the folder.
 
 When you report a problem, send the output of `soundboard status` and the last lines of `logs/server.log`. Look
 through them first: they can contain names of your speakers and files. Never send `config.json`.
