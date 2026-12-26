@@ -26,7 +26,7 @@ def test_missing_file_says_to_run_setup():
 
 
 def test_broken_json_names_the_line():
-    write('{\n "port": 8765,\n}')
+    write('{\n "port": 8765,\n "layout": oops\n}')
     assert "line 3" in load_error()
 
 
