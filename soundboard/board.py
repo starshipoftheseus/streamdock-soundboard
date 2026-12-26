@@ -12,7 +12,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-from . import UserError, config, images, layout, plugins
+from . import UserError, config, images, layout, plugins, windows
 from .deck import POSITIONS, Deck
 
 TICK_S = 0.2
@@ -25,24 +25,15 @@ def program_in_front():
     """The file name of the program whose window is in front, like "spotify.exe"."""
     if sys.platform != "win32":
         return ""
-    user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
-    pid = ctypes.c_ulong()
+    user32, pid = ctypes.windll.user32, ctypes.c_ulong()
+    user32.GetForegroundWindow.restype = ctypes.c_void_p
     user32.GetWindowThreadProcessId(ctypes.c_void_p(user32.GetForegroundWindow()), ctypes.byref(pid))
-    kernel32.OpenProcess.restype = ctypes.c_void_p
-    handle = kernel32.OpenProcess(0x1000, False, pid)  # may only ask for its name
-    if not handle:
-        return ""
-    try:
-        name, size = ctypes.create_unicode_buffer(1024), ctypes.c_ulong(1024)
-        found = kernel32.QueryFullProcessImageNameW(ctypes.c_void_p(handle), 0, name, ctypes.byref(size))
-        return os.path.basename(name.value).lower() if found else ""
-    finally:
-        kernel32.CloseHandle(ctypes.c_void_p(handle))
+    return windows.program_of(pid.value)
 
 
 def face(data, kind, action=None, page=None, busy=()):
     """What a key looks like before its action shows anything on it: from the layout, or else from the action."""
-    given = {name: str(data[name]) for name in ("label", "icon", "color") if data.get(name) is not None and (data[name] or name != "color")}
+    given = {name: str(data[name]) for name in ("label", "icon", "color", *layout.LABEL_STYLE) if data.get(name) is not None and (data[name] or name != "color")}
     own = action._look(page, busy) if action else {}
     return {"label": "", "icon": getattr(kind, "icon", ""), "color": getattr(kind, "color", "#7F8C8D"), **own, **given}
 
@@ -205,6 +196,13 @@ class Board:
 
     def speaker_names(self):
         return [n for n in self.player.speakers if n != "local"]
+
+    def use_layout(self, name):
+        """Put another layout on the deck, and remember that."""
+        name = layout.spelled(name)
+        layout.load(name)  # raises if it can't be used
+        self.load_layout(name)
+        self.save_config(layout=name)
 
     # -- pages
     def page_names(self):
@@ -382,7 +380,17 @@ class Board:
     def _look_of(self, position, busy):
         side = position.startswith("s")
         key = self.keys.get((None, position[1:])) if side else self.key_at(self.page, position)
-        return key.current_look(busy) if key else {}
+        look = key.current_look(busy) if key else {}
+        if not look.get("text") and not look.get("image") and (frame := images.frame_now(look.get("icon"))) is not None:
+            look["frame"] = frame
+        return look
+
+    async def _animate(self):
+        """Icons that move."""
+        while True:
+            await asyncio.sleep(0.1)
+            if not self.deck.off and any("frame" in look for look in self._looks.values()):
+                self.redraw()
 
     async def _draw(self):
         while True:
@@ -434,7 +442,7 @@ class Board:
 
     async def start(self):
         self.deck.start()
-        for work in (self._draw(), self._tick(), self.player.housekeeping()):
+        for work in (self._draw(), self._tick(), self._animate(), self.player.housekeeping()):
             self.spawn(self._forever(work))
 
     @staticmethod

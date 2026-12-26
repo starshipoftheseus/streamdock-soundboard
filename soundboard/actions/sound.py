@@ -148,6 +148,42 @@ class Volume(Action):
         self.show(text=None)
 
 
+class Stopwatch(Action):
+    id, name, category, icon, color, step = "stopwatch", "Stopwatch", "Information", "clock", "#E67E22", False
+    description = "Press to start, press again to pause. Hold it for a second to set it back to zero."
+    fields = []
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.before, self.since, self.running, self.holding = 0, None, None, None  # seconds before the last pause, and when it went on
+
+    async def press(self):
+        self.holding = self.start(self._zero())
+        if self.since is None:
+            self.since, self.running = time.monotonic(), self.start(self._run())
+        else:
+            self.running.cancel()
+            self.before, self.since = self.before + time.monotonic() - self.since, None
+            self.show(text=Timer.clock(int(self.before)), note="Paused", on=None)
+
+    async def release(self):
+        if self.holding:
+            self.holding.cancel()
+
+    async def _zero(self):
+        await asyncio.sleep(1)
+        if self.running:
+            self.running.cancel()
+        self.before, self.since = 0, None
+        self.show(text=None, note=None, on=None)
+
+    async def _run(self):
+        while True:
+            passed = self.before + time.monotonic() - self.since
+            self.show(text=Timer.clock(int(passed)), note=None, on=True)
+            await asyncio.sleep(1.005 - passed % 1)
+
+
 class Timer(Action):
     id, name, category, icon, color = "timer", "Timer", "Sound", "clock", "#E74C3C"
     description = "Counts down on the key and can play a sound at zero. Press again to stop and reset it."

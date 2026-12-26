@@ -35,7 +35,7 @@ def call(cfg, method, path, body=None, timeout=5, raw=False):
         headers["X-Token"] = cfg["token"]
     data = None
     if body is not None:
-        data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+        data, headers["Content-Type"] = (body, "application/octet-stream") if isinstance(body, bytes) else (json.dumps(body).encode(), "application/json")
     request = urllib.request.Request(f"http://127.0.0.1:{cfg['port']}{path}", data, headers, method=method.upper())
     try:
         # Windows takes 2 s to say that nobody is there. If somebody is, connecting takes no time, however busy they are

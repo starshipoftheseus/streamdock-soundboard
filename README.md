@@ -55,17 +55,22 @@ The example layout has three pages (Ambience, Effects, PC) and a folder (Doors) 
 | Key | What happens |
 |---|---|
 | Sound | Plays once, on and off, on repeat, while held, or as music that fades out other music |
-| Scene | Several sounds together, for example rain, wind and now and then thunder |
+| Scene | Several sounds together, for example rain, wind and now and then thunder, [each from its own speaker](docs/LAYOUTS.md#sound-with-a-direction) if you like |
+| Playlist | Starts a playlist, album or song from Spotify, Apple Music or YouTube, in its app or your browser |
+| Dice | A d20, 3d6+2, 2d12 with Hope and Fear, or a pool of dice that counts successes; keys to add and remove dice |
 | Timer | Counts down on the key, with a sound at zero |
 | Volume, stop all | Speakers louder or quieter; everything quiet |
-| Hotkey, type text | Presses a key combination or types for you |
-| Media buttons | Play, pause, skip, the PC's volume |
-| Open | A program, file, folder or web page |
+| Hotkey, type text, mouse | Presses a key combination, types, clicks or scrolls for you |
+| Media buttons, PC volume | Play, pause, skip; the volume of the PC, the microphone or one program |
+| Open, close | A program, file, folder or web page |
 | Command, web request | Runs a command, or talks to a smart home |
-| Macro, random, switch | Several steps on one key, one of several at random, or on and off |
+| Macro, random, switch | Several steps on one key, also repeated; one of several at random; on and off |
+| One after another, short/double/long press | More uses for one key |
+| Switch layout | Another whole set of pages |
 | Pages, page buttons | More keys, with previous and next at the bottom right; a page can also appear while a program is in front |
 | Folders, keys on every page | Several keys behind one, with an icon or small pictures of what's inside; "Stop all" everywhere |
-| Clock, PC load, now playing | Live information, also on the side display |
+| Clock, weather, PC load, now playing | Live information, also on the side display; the clock can show other cities |
+| Stopwatch | Press to start and pause, hold to reset |
 
 All of them with their settings: [docs/LAYOUTS.md](docs/LAYOUTS.md).
 
@@ -76,7 +81,7 @@ will look, and a click on "Press" tries a key. When you plug the deck in, your k
 
 ## Your own sounds and icons, and packs
 
-Drag sound files into the editor, and choose any picture as an icon. A **pack** is a zip with sounds, icons and layouts:
+Drag sound files into the editor, and choose any picture as an icon (an animated GIF moves on the key). A **pack** is a zip with sounds, icons and layouts:
 export one to share your set-up, or import one that somebody else made. Zips with only sounds or only icons work too.
 [More about packs](docs/PACKS.md).
 
@@ -87,9 +92,10 @@ is an example. [How to write one](docs/PLUGINS.md).
 
 ## Let an AI assistant set it up
 
-Give an assistant that can work with files and run commands (Claude Code, for example) this folder and tell it what
-you want on your keys. [AGENTS.md](AGENTS.md) tells it how. There is also an MCP server (`soundboard mcp`) with tools
-to look at the deck and change keys; the set-up for it is in [AGENTS.md](AGENTS.md#mcp).
+In the editor, open "Settings", choose **Copy the message for an assistant** and paste it into Claude or another
+assistant that speaks MCP. It then knows how to connect, find your speakers, add your sounds and fill the keys, and asks
+you what you'd like. [How that works](docs/ASSISTANTS.md). An assistant that can work with files and run commands can also
+just be given this folder: [AGENTS.md](AGENTS.md) tells it how.
 
 The assistant can change what your keys run, and it can also act on this PC right away: run commands, type and open
 programs. Read what it asks to do before you allow it, and look at the keys it made before you rely on them.
@@ -150,6 +156,11 @@ holds the key to your soundboard.
   give it to someone.
 - Labels can be in most languages, but letters that change shape next to each other are only joined in Arabic writing;
   Hindi, for example, is readable but not perfect.
+- Playlists play on this PC, not on the soundboard's speakers. Spotify and Apple Music have no official way for a program
+  like this to start one, so their apps are opened and told to play; an update of theirs can break that.
+- Animated pictures move on keys at about 10 pictures a second.
+- The weather comes from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), free for private use. It is asked only
+  if you use such a key, and gets to see the name of the place.
 - Plug-ins made for the maker's app or for Elgato decks don't work here.
 
 ## More
@@ -157,5 +168,6 @@ holds the key to your soundboard.
 - [When something doesn't work](docs/TROUBLESHOOTING.md)
 - [Layout files](docs/LAYOUTS.md)
 - [Packs](docs/PACKS.md)
+- [Let an AI assistant set it up](docs/ASSISTANTS.md)
 - [How it works](docs/HOW-IT-WORKS.md)
 - [MIT licence](LICENSE), and [other people's work](THIRD_PARTY.md)

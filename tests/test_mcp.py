@@ -3,10 +3,11 @@ import base64
 import io
 import json
 import sys
+from urllib.parse import unquote
 
 import pytest
 
-from soundboard import config, layout, mcp
+from soundboard import config, layout, mcp, pack
 from test_cli import PNG, TOKEN, home, server  # noqa: F401 (fixtures)
 
 
@@ -60,7 +61,8 @@ def test_stdout_carries_only_messages(monkeypatch):
 def test_tool_list():
     tools = {t["name"]: t for t in rpc("tools/list")["result"]["tools"]}
     assert set(tools) == {"deck_status", "see_deck", "list_actions", "list_sounds", "get_layout", "set_keys", "edit_pages",
-                          "use_layout", "show_page", "press_key", "run_action", "play_test", "stop_sounds"}
+                          "use_layout", "show_page", "press_key", "run_action", "play_test", "stop_sounds",
+                          "guide", "find_speakers", "get_settings", "change_settings", "add_files", "add_pack"}
     for t in tools.values():
         assert t["description"] and t["inputSchema"]["type"] == "object"
         assert set(t["annotations"]) >= {"readOnlyHint", "destructiveHint"}
@@ -152,3 +154,51 @@ def test_pressing_and_showing_every_page(server):  # noqa: F811
     assert tool("press_key", key="2", page="*")[0]
     failed, text = tool("show_page", page="*")
     assert failed and "every page" in text
+
+
+def test_the_guide(monkeypatch):
+    text = rpc("tools/call", {"name": "guide"})["result"]["content"][0]["text"]
+    assert text.startswith("## For the assistant") and "Rules" in text
+    known = set(mcp.TOOLS)
+    assert known >= {"find_speakers", "add_files", "change_settings"} and all(f"`{name}`" in text for name in ("find_speakers", "add_files", "add_pack", "change_settings"))
+    assert "guide" in mcp.INSTRUCTIONS
+
+
+def test_set_up_message(tmp_path):
+    def parts(root):
+        text = mcp.setup(root)
+        assert TOKEN not in text
+        return text, json.loads(text[text.index("{"):text.rindex("}") + 1])["mcpServers"]["streamdock-soundboard"]
+    text, server_ = parts(tmp_path)
+    assert server_["env"] == {"PYTHONPATH": str(tmp_path)} and server_["args"][0] == "-P"
+    assert f'--env "PYTHONPATH={tmp_path}" "--" "{tmp_path}' in text
+    (tmp_path / "python").mkdir()
+    (tmp_path / "python" / "python.exe").touch()
+    text, server_ = parts(tmp_path)
+    assert server_ == {"command": str(tmp_path / "python" / "python.exe"), "args": ["-m", "soundboard", "mcp"]} and "--env" not in text
+
+
+def test_adding_files(tmp_path, monkeypatch):
+    sent = []
+
+    def request(_cfg, method, path, body=None, timeout=0, raw=False):
+        sent.append((method, path, body))
+        if path == "/api/actions":
+            return {"actions": [{"id": "sound"}]}
+        if path.startswith("/api/layouts/"):
+            return {"data": {"pages": [{"name": "A", "keys": {"1": {"action": "command", "settings": {"command": "dir"}}}}]}}
+        return {"ok": path, "layouts": ["Game"]}
+    monkeypatch.setattr(mcp, "_cfg", dict)
+    monkeypatch.setattr(mcp.supervisor, "request", request)
+    for name in ("rain & wind.mp3", "my (cat).gif", "notes.txt", "Pack.zip"):
+        (tmp_path / name).write_bytes(b"x")
+    files = [str(tmp_path / n) for n in ("rain & wind.mp3", "my (cat).gif", "notes.txt", "gone.mp3")] + ["relative.mp3", r"\\pc\share\a.mp3"]
+    failed, reply = tool("add_files", files=files, folder="Weather")
+    assert not failed and [(m, p, b) for m, p, b in sent] == [("PUT", "/api/sounds/Weather/rain%20%26%20wind.mp3", b"x"), ("PUT", "/api/icons/my%20cat.gif", b"x")]
+    assert len(reply["problems"]) == 4
+    failed, reply = tool("add_pack", file=str(tmp_path / "Pack.zip"))
+    assert not failed and reply["acts_on_this_pc"]["Game"][0]["detail"] == "dir"
+    assert tool("add_pack", file=str(tmp_path / "notes.txt"))[0]
+    (tmp_path / "Tom's pack (1).zip").write_bytes(b"x")  # as browsers name a second download
+    assert not tool("add_pack", file=str(tmp_path / "Tom's pack (1).zip"))[0]
+    assert pack.check_name(unquote(next(p for _m, p, _b in reversed(sent) if "/packs/" in p).rpartition("/")[2]))

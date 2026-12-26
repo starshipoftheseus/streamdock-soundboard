@@ -32,7 +32,8 @@ Press the reload button for plug-ins in the editor, or run `soundboard restart`.
 actions. The folder name and the id may only have small letters, digits, `-` and `_`; together they make the name
 used in layout files (`hello.greet`). One `plugin.py` can hold several actions.
 
-[plugins/dice/plugin.py](../plugins/dice/plugin.py) is a slightly bigger example with a small animation.
+[plugins/dice/plugin.py](../plugins/dice/plugin.py) is a bigger example: many settings that depend on each
+other, a small animation, and two kinds of keys that work together.
 
 ## What an Action says about itself
 

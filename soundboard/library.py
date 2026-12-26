@@ -11,7 +11,8 @@ from PIL import Image
 from . import ICONS, SOUNDS, UserError
 
 EXTENSIONS = (".mp3", ".wav", ".ogg", ".flac")
-ICON_EXTENSIONS = (".png", ".jpg")
+ICON_EXTENSIONS = (".png", ".jpg", ".gif")
+MAX_FRAMES = 60        # of a picture that moves
 MAX_SOUND, MAX_ICON = 500 * 1024 * 1024, 20 * 1024 * 1024
 BAD_NAME = re.compile(r'[<>:"|?*\x00-\x1f]|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)|^\.*$', re.I)  # what Windows can't use
 SHIPPED_ICONS = frozenset("""
@@ -95,14 +96,25 @@ def icon_names():
 
 
 def save_picture(data, path):
-    """Turn a picture file of any usual kind into an icon."""
+    """Turn a picture file of any usual kind into an icon. One that moves becomes a .gif instead of a .png. Returns the file."""
     if len(data) > MAX_ICON:
         raise UserError("That picture is too big.")
     try:
         with Image.open(io.BytesIO(data)) as picture:
+            if (count := min(getattr(picture, "n_frames", 1), MAX_FRAMES)) > 1:
+                frames, times = [], []
+                for n in range(count):
+                    picture.seek(n)
+                    frame = picture.convert("RGBA")
+                    frame.thumbnail((192, 192))
+                    frames.append(frame)
+                    times.append(max(int(picture.info.get("duration") or 100), 20))
+                frames[0].save(path.with_suffix(".gif"), "GIF", save_all=True, append_images=frames[1:], duration=times, loop=0, disposal=2)
+                return path.with_suffix(".gif")
             picture.thumbnail((384, 384))
             picture.convert("RGBA").save(path, "PNG")
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+            return path
+    except Exception:  # damaged files make Pillow fail in all sorts of ways
         raise UserError("That file isn't a picture this program can read.") from None
 
 

@@ -727,8 +727,11 @@ def cmd_uninstall(_args):
     return Result({"uninstalled": not note}, f"Done. You can now delete this folder.{note}", CANT if note else 0)
 
 
-def cmd_mcp(_args):
-    """the MCP server for AI assistants (stdio)"""
+def cmd_mcp(args):
+    """the MCP server for AI assistants (stdio); --setup shows how to connect one"""
+    if args.setup:
+        print(mcp.setup())
+        return 0
     return mcp.main()
 
 
@@ -807,7 +810,7 @@ def build_parser():
     add("autostart", cmd_autostart, arg("state", choices=("on", "off")))
     add("shortcut", cmd_shortcut)
     add("uninstall", cmd_uninstall, arg("--yes", action="store_true", help=argparse.SUPPRESS))
-    add("mcp", cmd_mcp)
+    add("mcp", cmd_mcp, arg("--setup", action="store_true", help="print a message to paste into your assistant"))
     add("serve", cmd_serve)
     return parser
 

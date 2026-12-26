@@ -10,7 +10,8 @@ from .action import PAGE_WORDS, Context
 KEYS = [str(n) for n in range(1, 16)]   # row by row: 1 is top left, 5 top right, 15 bottom right
 SIDE = ["1", "2", "3"]                  # the side display, from the top
 EVERY = "*"                             # "every page", in the places where a page's name is expected
-KEY_FIELDS = ("action", "label", "icon", "color", "settings")
+LABEL_STYLE = {"labelAt": ("bottom", "top", "middle"), "labelSize": ("normal", "small", "large"), "labelColor": None}
+KEY_FIELDS = ("action", "label", "icon", "color", "settings", *LABEL_STYLE)
 TOO_DEEP = "it has too many things inside each other."
 BACK = {"action": "page", "settings": {"page": "back"}}
 EXAMPLE = Path(__file__).with_name("example-layout.json")
@@ -184,6 +185,10 @@ def check_key(key, context, side=False):
     for name in ("label", "icon", "color"):
         if key.get(name) is not None and not isinstance(key[name], str):
             raise UserError(f'"{name}" must be text.')
+    for name, choices in LABEL_STYLE.items():
+        value = key.get(name)
+        if value is not None and not (isinstance(value, str) and (value in choices if choices else is_color(value))):
+            raise UserError(f'"{name}" must be ' + (f"one of: {', '.join(choices)}." if choices else "a colour like #3498DB."))
     kind, settings = context.check(key)
     if side and not kind.side:
         raise UserError(f'"{kind.name}" can\'t be on the side display.')
@@ -216,7 +221,8 @@ def trapped(data):
 
 
 ON_THE_PC = {"command": "runs a command", "open": "opens", "type": "types", "hotkey": "presses keys", "web-request": "contacts",
-             "media": "presses a media button"}
+             "media": "presses a media button", "playlist": "starts a playlist",
+             "mouse": "uses the mouse", "close": "closes a program", "pc-volume": "changes a volume of the PC"}
 
 
 def on_the_pc(data, actions):

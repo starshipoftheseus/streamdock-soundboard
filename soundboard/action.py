@@ -7,7 +7,7 @@ import re
 
 from . import UserError, library
 
-TYPES = ("text", "number", "bool", "choice", "hotkey", "path", "sounds", "speaker", "page", "folder", "steps", "list")
+TYPES = ("text", "number", "bool", "choice", "hotkey", "path", "sounds", "speaker", "page", "folder", "layout", "steps", "list")
 PAGE_WORDS = ("next", "previous", "back")
 SPEAKER_WORDS = ("default", "local", "random", "all")
 
@@ -24,7 +24,7 @@ class Field:
         self.min, self.max, self.unit = min, max, unit
         self.multiline, self.required, self.only, self.fields = multiline, required, only, list(fields)
         empty = {"text": "", "hotkey": "", "path": "", "bool": False, "sounds": [], "steps": [], "list": [],
-                 "speaker": "default", "page": "next", "folder": "", "number": min if min is not None else 0,
+                 "speaker": "default", "page": "next", "folder": "", "layout": "", "number": min if min is not None else 0,
                  "choice": self.options[0][0] if self.options else None}
         self.default = empty[type] if default is None else default
 
@@ -113,6 +113,12 @@ class Field:
     def _folder(self, value, context):
         if not isinstance(value, str) or value not in context.folders:
             raise UserError(f'there is no folder called "{value}". There are: {", ".join(context.folders) or "none yet"}.')
+        return value
+
+    def _layout(self, value, _context):
+        from . import layout
+        if not isinstance(value, str) or layout.spelled(value) not in layout.names():
+            raise UserError(f'there is no layout called "{value}". There are: {", ".join(layout.names()) or "none yet"}.')
         return value
 
     def _steps(self, value, context):
@@ -253,8 +259,10 @@ class Action:
 
     def close(self):
         """The key was removed or changed."""
+        this = asyncio.current_task() if self._tasks else None
         for task in list(self._tasks):
-            task.cancel()
+            if task is not this:  # a macro that switches the layout closes its own key, and still does its other steps
+                task.cancel()
 
     @classmethod
     def describe(cls):

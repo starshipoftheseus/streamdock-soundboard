@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 import aiohttp
 
-from .. import ROOT, UserError, winput
+from .. import ROOT, UserError, pcsound, windows, winput
 from ..action import Action, Field
 
 log = logging.getLogger("pc")
@@ -73,6 +73,51 @@ class TypeText(Action):
         await asyncio.to_thread(winput.type_text, self.settings["text"] + ("\n" if self.settings["enter"] else ""))
 
 
+class Mouse(Action):
+    id, name, category = "mouse", "Mouse", CATEGORY
+    description = "Click, drag, scroll or move the mouse."
+    icon, color = "burst", "#5D6D7E"
+    _click, _to = {"what": ["click", "double", "drag"]}, {"what": ["click", "double", "move", "drag"]}
+    fields = (
+        Field("what", "choice", "Do what", options=(("click", "Click"), ("double", "Double-click"), ("move", "Move"), ("drag", "Drag"),
+              ("scroll", "Scroll"), ("scroll-side", "Scroll sideways"), ("place", "Show where the mouse is, on the key")),
+              help="To find the numbers for a place: choose the last one, put the mouse there and press the key."),
+        Field("button", "choice", "Button", only=_click, options=(("left", "Left"), ("right", "Right"), ("middle", "Middle"), ("back", "Back"), ("forward", "Forward"))),
+        Field("where", "choice", "Where", only=_to, options=(("here", "Where the mouse is now"), ("at", "At a fixed place"))),
+        Field("x", "number", "From the left", 0, min=-50000, max=50000, unit="px", only={"where": ["at"]}),
+        Field("y", "number", "From the top", 0, min=-50000, max=50000, unit="px", only={"where": ["at"]}),
+        Field("toX", "number", "Drag to: from the left", 0, min=-50000, max=50000, unit="px", only={"what": ["drag"]}),
+        Field("toY", "number", "Drag to: from the top", 0, min=-50000, max=50000, unit="px", only={"what": ["drag"]}),
+        Field("notches", "number", "How far", -3, min=-100, max=100, unit="notches of the wheel", only={"what": ["scroll", "scroll-side"]},
+              help="Below zero is down (or left), above zero is up (or right)."),
+    )
+
+    @classmethod
+    def check(cls, settings):
+        if settings["what"] == "move" and settings["where"] == "here":
+            raise UserError("choose a fixed place to move the mouse to.")
+
+    async def press(self):
+        s = self.settings
+        if s["what"] == "place":
+            x, y = winput.mouse_place()
+            self.show(text=f"{x}\n{y}", note="left, top")
+            return
+        await asyncio.to_thread(self._do, s)
+
+    @staticmethod
+    def _do(s):
+        if s["what"] in winput.WHEEL:
+            winput.scroll(s["notches"], s["what"] == "scroll-side")
+            return
+        if s["where"] == "at":
+            winput.move_mouse(s["x"], s["y"])
+        if s["what"] == "drag":
+            winput.drag(s["button"], s["toX"], s["toY"])
+        elif s["what"] != "move":
+            winput.click(s["button"], 2 if s["what"] == "double" else 1)
+
+
 MEDIA = {"play-pause": "playpause", "next": "nexttrack", "previous": "previoustrack", "stop": "stopmedia",
          "mute": "mute", "volume-up": "volumeup", "volume-down": "volumedown"}
 
@@ -89,6 +134,53 @@ class Media(Action):
 
     async def press(self):
         await asyncio.to_thread(winput.tap, winput.parse(MEDIA[self.settings["button"]]))
+
+
+class PcVolume(Action):
+    id, name, category = "pc-volume", "PC volume", CATEGORY
+    description = "Change or mute the volume of this PC, its microphone or one program. The key lights up while it's muted."
+    icon, color = "volume-up", "#27AE60"
+    fields = (
+        Field("what", "choice", "Volume of", options=(("speakers", "This PC"), ("microphone", "The microphone"), ("program", "One program"))),
+        Field("program", "text", "Program", only={"what": ["program"]}, help='Its file name, like "spotify.exe". It has to be playing something.'),
+        Field("change", "choice", "Do what", options=(("mute", "Mute, or not"), ("up", "Louder"), ("down", "Quieter"), ("set", "Set to"))),
+        Field("amount", "number", "Volume", 10, min=0, max=100, unit="%", only={"change": ["up", "down", "set"]}),
+    )
+
+    @classmethod
+    def check(cls, settings):
+        if settings["what"] == "program" and not settings["program"].strip():
+            raise UserError("say which program.")
+
+    async def press(self):
+        s = self.settings
+        percent, muted = await asyncio.to_thread(pcsound.change, s["what"], s["program"], s["change"], s["amount"])
+        self.show(text="Muted" if muted else f"{percent}%", on=muted or None)
+        self.start(self._forget())
+
+    async def _forget(self):
+        await asyncio.sleep(1.5)
+        self.show(text=None)
+
+    async def shown(self):
+        while True:
+            try:
+                muted = (await asyncio.to_thread(pcsound.change, self.settings["what"], self.settings["program"]))[1]
+            except UserError:  # no microphone now, or the program is closed
+                muted = False
+            self.show(on=muted or None)
+            await asyncio.sleep(1)
+
+
+class CloseProgram(Action):
+    id, name, category = "close", "Close a program", CATEGORY
+    description = "Closes a program's windows, as with their X. It can still ask whether to save."
+    icon, color = "stop", "#C0392B"
+    fields = (Field("program", "text", "Program", help='Its file name, like "notepad.exe". Empty: the window in front.'),)
+
+    async def press(self):
+        if not await asyncio.to_thread(windows.close, self.settings["program"]):
+            raise UserError(f"{self.settings['program'].strip() or 'Nothing'} has no window open.")
 
 
 # Two letters or more before the colon, so that C:\ stays a path

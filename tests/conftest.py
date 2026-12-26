@@ -16,7 +16,7 @@ os.environ.update(SOUNDBOARD_NO_DECK="1", SOUNDBOARD_SILENT="1", SOUNDBOARD_NO_T
 
 import pyatv  # noqa: E402
 
-from soundboard import airplay, board, config, hid, layout, library, pack, player, plugins, server, windows, winput  # noqa: E402
+from soundboard import airplay, board, config, hid, layout, library, media, pack, pcsound, player, plugins, server, windows, winput  # noqa: E402
 
 TOKEN = "test-token-0123456789"
 
@@ -58,6 +58,11 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(pyatv, "connect", forbidden("pyatv.connect"))
     monkeypatch.setattr(hid, "open_first", forbidden("deck"))
     monkeypatch.setattr(winput, "_send", forbidden("keyboard"))
+    monkeypatch.setattr(winput._user32, "SetCursorPos", forbidden("mouse"), raising=False)
+    monkeypatch.setattr(pcsound, "_find", forbidden("volume mixer"))
+    monkeypatch.setattr(media, "_players", forbidden("media controls"))
+    monkeypatch.setattr(windows, "windows_of", forbidden("other programs' windows"))
+    monkeypatch.setattr(os, "startfile", forbidden("startfile"))
     monkeypatch.setattr(board, "program_in_front", lambda: "")  # not whatever the person at this PC is doing
 
     monkeypatch.setattr(windows, "programs", lambda: [])

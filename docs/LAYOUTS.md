@@ -78,7 +78,10 @@ The keys are numbered row by row, the way you look at the deck:
 | `action` | Required. What the key does: one of the ids below, or `<plug-in folder>.<id>` for a plug-in. |
 | `settings` | The settings of that action. Leave one out to get its default. |
 | `label` | The text on the key. Left out: none, except that "Go to page" and folder keys show the name of where they lead. `""` means no text. |
-| `icon` | The name of a picture in `icons/`, without `.png` or `.jpg`; `"Pack/name"` for one in a folder. `""` means no icon. Left out: the action's icon (for "Go to page", an arrow pointing the way it goes). |
+| `icon` | The name of a picture in `icons/`, without `.png`, `.jpg` or `.gif` (a `.gif` moves); `"Pack/name"` for one in a folder. `""` means no icon. Left out: the action's icon (for "Go to page", an arrow pointing the way it goes). |
+| `labelAt` | Where the label is: `"top"`, `"middle"` or `"bottom"`. Left out: under the icon, or in the middle if there is none. |
+| `labelSize` | `"small"`, `"normal"` or `"large"`. |
+| `labelColor` | Like `"#F1C40F"`. Left out: white. |
 | `color` | Like `"#3498DB"`. Left out: the action's colour. |
 
 Nothing else can go in a key: what the action needs belongs inside `settings`.
@@ -137,6 +140,7 @@ sound, an unknown setting, a speaker you don't have) only stops that key: it sho
 | speaker | `"default"`, `"local"` (this PC), `"random"`, `"all"`, a speaker's name, or a list of these. |
 | page | A page's or folder's name, `"next"`, `"previous"` or `"back"`. |
 | folder | The name of a folder. |
+| layout | The name of a layout. |
 | steps | A list of `{"action": "...", "settings": {...}}`, done one after another. Steps can hold steps, up to 5 deep. |
 | list | A list of objects, each with the settings shown under it. |
 
@@ -170,6 +174,23 @@ These three have lists inside their settings:
 
 A timer needs at least one second in `minutes` and `seconds` together.
 
+## Sound with a direction
+
+With speakers in different places, each layer of a scene can come from its own: rain at the window, wind in the hall, and
+steps that go from one room to the next. `at` is when a layer starts, in seconds.
+
+```json
+{"action": "scene", "label": "Somebody comes", "icon": "steps", "settings": {"layers": [
+  {"files": ["demo/rain.wav"], "speaker": "Kitchen", "volume": 40},
+  {"files": ["demo/wind.wav"], "speaker": "Hall", "volume": 40},
+  {"files": ["demo/door-knock-1.wav"], "loop": false, "at": 3, "speaker": "Hall"},
+  {"files": ["demo/door-knock-2.wav"], "loop": false, "at": 6, "speaker": "Kitchen"}
+]}}
+```
+
+`"speaker"` can also be a list of speakers, or `"random"`. Speakers start within a fraction of a second of each other, but
+not exactly together, so this is for rooms and directions, not for stereo.
+
 ## All actions
 
 `soundboard actions` prints the same list, including your plug-ins.
@@ -184,6 +205,15 @@ Shows what is playing and where. Meant for the side display.
 New keys get the icon `music` and the colour `#16A085`. It can go on the side display.
 
 No settings.
+
+#### `playlist`: Play a playlist
+
+Start a playlist, album or song on Spotify, Apple Music or YouTube. It plays on this PC, in that app or your browser.
+New keys get the icon `list` and the colour `#1DB954`. It can be a step in a list of steps.
+
+| Setting | Kind | Default | Notes |
+|---|---|---|---|
+| `link` | text |  | In the app or on the website, choose "Share" and then "Copy link". Spotify, Apple Music, YouTube and YouTube Music work. Required. |
 
 #### `scene`: Play a scene
 
@@ -293,6 +323,15 @@ New keys get the icon `text` and the colour `#7F8C8D`. It can go on the side dis
 |---|---|---|---|
 | `text` | text | `""` |  |
 
+#### `layout`: Switch layout
+
+Puts another layout on the deck: another set of pages. Put one there too that goes back.
+New keys get the icon `window` and the colour `#7F8C8D`. It can be a step in a list of steps.
+
+| Setting | Kind | Default | Notes |
+|---|---|---|---|
+| `layout` | layout |  | Required. |
+
 #### `page`: Go to page
 
 Shows another page of keys. Without a label, the key shows which.
@@ -311,6 +350,15 @@ No settings.
 
 ### Macros
 
+#### `cycle`: One after another
+
+Does the first of these things on the first press, the second on the next, and so on, then starts again.
+New keys get the icon `shuffle` and the colour `#8E44AD`. It can be a step in a list of steps.
+
+| Setting | Kind | Default | Notes |
+|---|---|---|---|
+| `steps` | steps |  | Required. |
+
 #### `macro`: Macro
 
 Does several things one after another. Press again while it runs to stop it.
@@ -319,6 +367,18 @@ New keys get the icon `list` and the colour `#8E44AD`. It can be a step in a lis
 | Setting | Kind | Default | Notes |
 |---|---|---|---|
 | `steps` | steps |  | Required. |
+| `times` | number | `1` | 0 = again and again, until you press the key once more. (As a step in something else: once.). From 0 to 9999 times. |
+
+#### `presses`: Short, double and long press
+
+One key for up to three things: a short press, two quick ones, or holding it for half a second.
+New keys get the icon `switch` and the colour `#8E44AD`. It can be a step in a list of steps.
+
+| Setting | Kind | Default | Notes |
+|---|---|---|---|
+| `short` | steps | `[]` |  |
+| `double` | steps | `[]` | With something here, a short press waits a moment to see whether a second one comes. |
+| `long` | steps | `[]` |  |
 
 #### `random`: One at random
 
@@ -350,6 +410,15 @@ New keys get the icon `clock` and the colour `#7F8C8D`. Only works as a step in 
 
 ### Keyboard and PC
 
+#### `close`: Close a program
+
+Closes a program's windows, as with their X. It can still ask whether to save.
+New keys get the icon `stop` and the colour `#C0392B`. It can be a step in a list of steps.
+
+| Setting | Kind | Default | Notes |
+|---|---|---|---|
+| `program` | text | `""` | Its file name, like "notepad.exe". Empty: the window in front. |
+
 #### `command`: Run a command
 
 Run a command, as in the Command Prompt.
@@ -379,6 +448,22 @@ New keys get the icon `music` and the colour `#27AE60`. It can be a step in a li
 |---|---|---|---|
 | `button` | choice | `"play-pause"` | Works like the media keys on a keyboard. One of `"play-pause"`, `"next"`, `"previous"`, `"stop"`, `"mute"`, `"volume-up"`, `"volume-down"`. |
 
+#### `mouse`: Mouse
+
+Click, drag, scroll or move the mouse.
+New keys get the icon `burst` and the colour `#5D6D7E`. It can be a step in a list of steps.
+
+| Setting | Kind | Default | Notes |
+|---|---|---|---|
+| `what` | choice | `"click"` | To find the numbers for a place: choose the last one, put the mouse there and press the key. One of `"click"`, `"double"`, `"move"`, `"drag"`, `"scroll"`, `"scroll-side"`, `"place"`. |
+| `button` | choice | `"left"` | One of `"left"`, `"right"`, `"middle"`, `"back"`, `"forward"`. Only when `what` is `"click"` or `"double"` or `"drag"`. |
+| `where` | choice | `"here"` | One of `"here"`, `"at"`. Only when `what` is `"click"` or `"double"` or `"move"` or `"drag"`. |
+| `x` | number | `0` | From -50000 to 50000 px. Only when `where` is `"at"`. |
+| `y` | number | `0` | From -50000 to 50000 px. Only when `where` is `"at"`. |
+| `toX` | number | `0` | From -50000 to 50000 px. Only when `what` is `"drag"`. |
+| `toY` | number | `0` | From -50000 to 50000 px. Only when `what` is `"drag"`. |
+| `notches` | number | `-3` | Below zero is down (or left), above zero is up (or right). From -100 to 100 notches of the wheel. Only when `what` is `"scroll"` or `"scroll-side"`. |
+
 #### `open`: Open
 
 Open a program, file, folder or web address.
@@ -388,6 +473,18 @@ New keys get the icon `window` and the colour `#2980B9`. It can be a step in a l
 |---|---|---|---|
 | `target` | path |  | A program, file or folder (%USERPROFILE% and the like work), a web address, or an app link like spotify:. Required. |
 | `arguments` | text | `""` | Only for programs: what to pass to it when it starts. |
+
+#### `pc-volume`: PC volume
+
+Change or mute the volume of this PC, its microphone or one program. The key lights up while it's muted.
+New keys get the icon `volume-up` and the colour `#27AE60`. It can be a step in a list of steps.
+
+| Setting | Kind | Default | Notes |
+|---|---|---|---|
+| `what` | choice | `"speakers"` | One of `"speakers"`, `"microphone"`, `"program"`. |
+| `program` | text | `""` | Its file name, like "spotify.exe". It has to be playing something. Only when `what` is `"program"`. |
+| `change` | choice | `"mute"` | One of `"mute"`, `"up"`, `"down"`, `"set"`. |
+| `amount` | number | `10` | From 0 to 100 %. Only when `change` is `"up"` or `"down"` or `"set"`. |
 
 #### `type`: Type text
 
@@ -416,14 +513,22 @@ New keys get the icon `globe` and the colour `#16A085`. It can be a step in a li
 
 #### `clock`: Clock
 
-Show the time and the date.
+Show the time and the date, here or somewhere else.
 New keys get the icon `clock` and the colour `#5DADE2`. It can go on the side display.
 
 | Setting | Kind | Default | Notes |
 |---|---|---|---|
 | `format` | choice | `"24"` | One of `"24"`, `"12"`. |
 | `seconds` | true / false | `false` |  |
-| `date` | true / false | `true` |  |
+| `date` | true / false | `true` | For another place: the day of the week. |
+| `place` | choice | `"here"` | One of `"here"`, `"Adelaide"`, `"Anchorage"`, `"Athens"`, `"Auckland"`, `"Bangkok"`, `"Beijing"`, `"Berlin"`, `"Brisbane"`, `"Buenos Aires"`, `"Cairo"`, `"Chicago"`, `"Denver"`, `"Dubai"`, `"Halifax"`, `"Helsinki"`, `"Hong Kong"`, `"Honolulu"`, `"Istanbul"`, `"Jakarta"`, `"Johannesburg"`, `"Karachi"`, `"Lagos"`, `"London"`, `"Los Angeles"`, `"Madrid"`, `"Manila"`, `"Melbourne"`, `"Mexico City"`, `"Moscow"`, `"Mumbai"`, `"Nairobi"`, `"New York"`, `"Paris"`, `"Perth"`, `"Phoenix"`, `"Sao Paulo"`, `"Seoul"`, `"Singapore"`, `"Sydney"`, `"Tokyo"`, `"Toronto"`, `"UTC"`, `"Vancouver"`. |
+
+#### `stopwatch`: Stopwatch
+
+Press to start, press again to pause. Hold it for a second to set it back to zero.
+New keys get the icon `clock` and the colour `#E67E22`.
+
+No settings.
 
 #### `system`: PC load
 
@@ -433,5 +538,15 @@ New keys get the icon `gauge` and the colour `#5DADE2`. It can go on the side di
 | Setting | Kind | Default | Notes |
 |---|---|---|---|
 | `what` | choice | `"both"` | CPU is the processor, RAM is the memory. One of `"cpu"`, `"memory"`, `"both"`. |
+
+#### `weather`: Weather
+
+Shows the weather somewhere. It comes from open-meteo.com, which gets to see the name of the place.
+New keys get the icon `sun` and the colour `#F39C12`. It can go on the side display.
+
+| Setting | Kind | Default | Notes |
+|---|---|---|---|
+| `place` | text |  | A town, like "Oslo". If there are several: with the country, like "Perth, Australia". Required. |
+| `unit` | choice | `"celsius"` | One of `"celsius"`, `"fahrenheit"`. |
 
 <!-- actions:end -->

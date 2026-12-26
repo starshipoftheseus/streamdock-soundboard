@@ -25,7 +25,8 @@ MCP server (AI) ────────┘                                     
 | `images.py`, `rtl.py` | Draws what a key shows; Hebrew and Arabic in the right order and joined. |
 | `deck.py`, `hid.py` | The USB protocol, with Windows' own functions (no driver, no extra package). |
 | `player.py`, `mixer.py`, `airplay.py`, `local.py` | What is playing, mixing, and the two kinds of speaker. |
-| `winput.py` | Key presses and typing with `SendInput`. |
+| `winput.py` | Key presses, typing and the mouse with `SendInput`. |
+| `media.py`, `pcsound.py` | Windows' media controls (WinRT) and volume mixer (COM), with ctypes only. |
 | `__main__.py`, `mcp.py` | The command line and the MCP server (stdio). |
 
 Everything runs in one asyncio loop; only the deck driver, drawing, decoding and the PC's sound device use threads.

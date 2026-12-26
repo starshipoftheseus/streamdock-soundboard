@@ -24,6 +24,23 @@ def pythonw():
     return Path(sys.executable).with_name("pythonw.exe")
 
 
+def powershell(script, seconds, **values):
+    """Run a script without a window and return its exit code. What it works with goes in as environment variables, so
+    that nothing in them can become part of the script."""
+    return subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-Command", script], timeout=seconds, creationflags=NO_WINDOW,
+                          env={**os.environ, **values}, capture_output=True, stdin=subprocess.DEVNULL).returncode
+
+
+def opens(scheme):
+    """Whether a program on this PC opens addresses that start like this ("spotify" for spotify:...)."""
+    ask = ctypes.windll.shlwapi.AssocQueryStringW
+    for what in (2, 20):  # its .exe, or the id of an app from the Store; "scheme:" alone can also be a leftover
+        size = wintypes.DWORD(0)
+        if ask(0x1000, what, scheme, "open", None, ctypes.byref(size)) == 1 and size.value > 1:  # 0x1000: it's a kind of address
+            return True
+    return False
+
+
 def _write_shortcut(path, target, arguments):
     values = {"HPSB_LNK": str(path), "HPSB_TARGET": str(target), "HPSB_ARGS": arguments, "HPSB_DIR": str(ROOT)}
     # Not with the better known WScript.Shell: it can't handle folders or user names in other alphabets
@@ -33,8 +50,8 @@ def _write_shortcut(path, target, arguments):
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"")  # it can only change shortcuts that are there
-        subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-Command", script], timeout=60, creationflags=NO_WINDOW,
-                       env={**os.environ, **values}, check=True, capture_output=True, stdin=subprocess.DEVNULL)
+        if powershell(script, 60, **values):
+            raise OSError("the script failed")
     except (OSError, subprocess.SubprocessError):
         with contextlib.suppress(OSError):
             path.unlink(missing_ok=True)
@@ -132,6 +149,72 @@ def programs():
         return found
     finally:
         kernel.CloseHandle(snapshot)
+
+
+def program_of(process):
+    """The file name of a program by its process number, like "spotify.exe". "" if Windows won't say."""
+    if os.name != "nt":
+        return ""
+    kernel = ctypes.windll.kernel32
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    handle = kernel.OpenProcess(0x1000, False, wintypes.DWORD(process))  # may only ask for its name
+    if not handle:
+        return ""
+    try:
+        name, size = ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
+        found = kernel.QueryFullProcessImageNameW(ctypes.c_void_p(handle), 0, name, ctypes.byref(size))
+        return os.path.basename(name.value).lower() if found else ""
+    finally:
+        kernel.CloseHandle(ctypes.c_void_p(handle))
+
+
+def program_name(text):
+    """What people write for a program, the way program_of() does: "Spotify" -> "spotify.exe"."""
+    name = os.path.basename(text.strip().strip('"')).lower()
+    return name if name.endswith(".exe") or not name else f"{name}.exe"
+
+
+SHELL = ("Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd")  # the desktop and the taskbar
+
+
+def _owner(window):
+    process = wintypes.DWORD()
+    ctypes.windll.user32.GetWindowThreadProcessId(wintypes.HWND(window), ctypes.byref(process))
+    return process.value
+
+
+def windows_of(program):
+    """The windows of a program that can be seen. Without a name: the one in front."""
+    user, found = ctypes.windll.user32, []
+    user.GetForegroundWindow.restype = wintypes.HWND
+
+    def keep(window):
+        kind = ctypes.create_unicode_buffer(64)
+        user.GetClassNameW(wintypes.HWND(window), kind, 64)
+        if kind.value not in SHELL:
+            found.append(window)
+
+    if not program.strip():
+        if window := user.GetForegroundWindow():
+            keep(window)
+        return found
+    wanted = program_name(program)
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def look(window, _nothing):
+        if user.IsWindowVisible(wintypes.HWND(window)) and program_of(_owner(window)) == wanted:
+            keep(window)
+        return True
+    user.EnumWindows(look, 0)
+    return found
+
+
+def close(program):
+    """Ask a program's windows to close, like their X does: it can still ask whether to save. Returns how many."""
+    found = windows_of(program)
+    for window in found:
+        ctypes.windll.user32.PostMessageW(wintypes.HWND(window), 0x10, 0, 0)  # WM_CLOSE
+    return len(found)
 
 
 def makers_app_runs():

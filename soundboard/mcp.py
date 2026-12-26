@@ -5,17 +5,22 @@ protocol messages; everything else goes to stderr."""
 import base64
 import json
 import logging
+import re
 import sys
+from pathlib import Path
 from urllib.parse import quote
 
-from . import UserError, __version__, config, supervisor
+from . import ROOT, UserError, __version__, config, library, pack, supervisor
 from . import layout as layouts_  # the tools have an argument called "layout"
 
 VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")  # newest first
 log = logging.getLogger("mcp")
 NOT_A_PAGE = '"*" means the keys on every page: it isn\'t a page the deck can show.'
 
+GUIDE = ROOT / "docs" / "ASSISTANTS.md"
+
 INSTRUCTIONS = (
+    "Before setting up a deck for somebody, call guide: it says what to ask, in which order to work and what works well. "
     "Controls a Stream Dock deck: 15 keys numbered row by row (1 top left, 5 top right, 15 bottom right) and a side "
     "display. Keys are on pages; a folder is a page opened by a folder key; page \"*\" means keys shown on every page. "
     "Look with get_layout and see_deck, learn what keys can do with list_actions and list_sounds, change keys with "
@@ -54,6 +59,65 @@ def _layout(cfg, name=None):
 def deck_status():
     # local problems are only for when there is no server, and _cfg() has just made sure there is one
     return supervisor.status_report(_cfg(), list)
+
+
+def guide():
+    text = GUIDE.read_text(encoding="utf-8")
+    return text[text.index("## For the assistant"):]
+
+
+def find_speakers():
+    cfg = _cfg()
+    return {**supervisor.request(cfg, "POST", "/api/speakers/find", {}, timeout=30),
+            "set_up": supervisor.request(cfg, "GET", "/api/config")["speakers"]}
+
+
+def get_settings():
+    return _get("/api/config")
+
+
+def change_settings(settings):
+    return supervisor.request(_cfg(), "PUT", "/api/config", settings)
+
+
+def _file(path, biggest):
+    file = Path(path)
+    if not file.is_absolute() or str(file).startswith("\\\\"):
+        raise UserError(f"{path}: give the full path of a file on this PC, like C:\\Music\\rain.mp3.")
+    if not file.is_file():
+        raise UserError(f"There is no file {path}.")
+    if file.stat().st_size > biggest:
+        raise UserError(f"{file.name} is too big.")
+    return file
+
+
+def add_files(files, folder=""):
+    cfg, added, problems = _cfg(), [], []
+    for path in files:
+        try:
+            ending = Path(str(path)).suffix.lower()
+            if ending in library.EXTENSIONS:
+                file = _file(path, library.MAX_SOUND)
+                name = f"{folder.strip('/')}/{file.name}".lstrip("/")
+                added.append(supervisor.request(cfg, "PUT", f"/api/sounds/{quote(name)}", file.read_bytes(), timeout=120))
+            elif ending in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"):
+                file = _file(path, library.MAX_ICON)
+                name = " ".join(re.sub(r"[^\w -]+", " ", file.stem).split())[:50].strip() or "picture"
+                added.append(supervisor.request(cfg, "PUT", f"/api/icons/{quote(name + ending)}", file.read_bytes(), timeout=60))
+            else:
+                raise UserError(f"{path}: only sounds ({', '.join(library.EXTENSIONS)}) and pictures can be added.")
+        except (UserError, OSError) as e:
+            problems.append(str(e))
+    return {"added": added, "problems": problems}
+
+
+def add_pack(file, name=None):
+    path, cfg = _file(file, 2 * 1024 ** 3), _cfg()
+    if path.suffix.lower() != ".zip":
+        raise UserError("A pack is a .zip file.")
+    done = supervisor.request(cfg, "PUT", f"/api/packs/{quote(name or pack.name_from(path), safe='')}", path.read_bytes(), timeout=600)
+    known = {a["id"] for a in supervisor.request(cfg, "GET", "/api/actions")["actions"]}
+    return {**done, "acts_on_this_pc": {n: found for n in done["layouts"] if (found := layouts_.on_the_pc(_layout(cfg, n)["data"], known))}}
 
 
 def see_deck(key=None):
@@ -218,6 +282,7 @@ def _tool(function, description, properties=None, required=(), reads=False, dest
 
 
 TOOLS = dict([
+    _tool(guide, "How to set up a deck for somebody: what to ask, the order to work in, ideas and rules. Read this first.", reads=True),
     _tool(deck_status, "Is the deck connected, which layout and page are showing, speakers, what's playing, problems.", reads=True),
     _tool(see_deck, "A picture of the deck as it looks now. Use it to check your work.",
           {"key": {"type": "string", "description": 'One key only: "1"-"15" or "s1"-"s3". Default: everything.'}}, reads=True),
@@ -244,6 +309,21 @@ TOOLS = dict([
            "layout": LAYOUT, "create_page": {"type": "boolean", "description": "Make the page if it doesn't exist."},
            "create_folder": {"type": "boolean", "description": "The same, but make it as a folder."}},
           required=("page", "keys"), destroys=True),
+    _tool(find_speakers, "Search the network for HomePods and other AirPlay speakers (takes about 6 seconds, silent). Those found are only "
+          "used after change_settings.", reads=True, outside=True),
+    _tool(get_settings, "The speakers that are set up, the default speaker, volumes and the deck's brightness.", reads=True),
+    _tool(change_settings, "Change settings, at once and for good. Only what you give changes, but \"speakers\" is replaced as a whole: include "
+          'those to keep. Example: {"speakers":{"Kitchen":{"volume":40,"mark":"K"},"Hall":{"volume":40,"mark":"left"}},"defaultSpeaker":"Kitchen"}. '
+          'mark: 1-2 letters or an arrow (up, down, left, right) that keys show. defaultSpeaker: a name, "random" or "local" (this PC). '
+          "Also: localVolume (0-100), brightness (1-100), deckOffMinutes, idleMinutes, latencyMs.",
+          {"settings": {"type": "object"}}, required=("settings",), destroys=True),
+    _tool(add_files, "Copy sound files (mp3, wav, ogg, flac) and pictures (png, jpg, webp, gif) from this PC into the soundboard, to use on keys. "
+          "Nothing is replaced. Returns the names to use.",
+          {"files": {**NAMES, "description": "Full paths."}, "folder": {"type": "string", "description": "For sounds: a folder to put them in."}},
+          required=("files",)),
+    _tool(add_pack, "Install a pack: a zip on this PC with sounds, icons or layouts. A layout in it is added, not put on the deck. acts_on_this_pc "
+          "lists what its keys run, type or open: tell the person before use_layout.",
+          {"file": {"type": "string", "description": "Full path of the zip."}, "name": TEXT}, required=("file",)),
     _tool(edit_pages, "Add, rename, reorder or delete pages and folders (done in this order: rename, add, delete, order). "
           "Renaming also updates the keys that lead there. Deleting loses its keys, and returns the keys that led to it.",
           {"layout": LAYOUT, "rename": {"type": "object", "description": "Old name to new name.", "additionalProperties": TEXT},
@@ -299,7 +379,9 @@ def call_tool(name, arguments):
     except Exception as e:
         log.exception("%s failed", name)
         return {"content": [{"type": "text", "text": f"Something went wrong: {type(e).__name__}: {e}"}], "isError": True}
-    if name != "see_deck":
+    if name == "guide":
+        result = [{"type": "text", "text": result}]
+    elif name != "see_deck":
         result = [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}]
     return {"content": result, "isError": False}
 
@@ -364,6 +446,24 @@ def serve(incoming, outgoing):
         if (reply := handle_line(line.decode("utf-8", errors="replace"))) is not None:
             outgoing.write(json.dumps(reply).encode("ascii") + b"\n")  # all ASCII: safe whatever the reader expects
             outgoing.flush()
+
+
+def setup(root=ROOT):
+    """How to connect an assistant to this very folder, as a message to paste into it."""
+    if (root / "python" / "python.exe").is_file():
+        program, arguments, variables = root / "python" / "python.exe", ["-m", "soundboard", "mcp"], {}
+    else:  # the setup version: its Python doesn't know the folder by itself
+        program, arguments, variables = root / ".venv" / "Scripts" / "python.exe", ["-P", "-m", "soundboard", "mcp"], {"PYTHONPATH": str(root)}
+    server = {"command": str(program), "args": arguments, **({"env": variables} if variables else {})}
+    # In quotes also where it seems needless: a folder can have a & in its name, and PowerShell swallows a bare --
+    command = " ".join(["claude mcp add --scope user --transport stdio streamdock-soundboard", *(f'--env "{k}={v}"' for k, v in variables.items()),
+                        '"--"', f'"{program}"', *arguments])
+    return ("Please set up my Stream Dock (a deck with 15 little screens) with me. The program that runs it, Stream Dock Soundboard, has an MCP server "
+            "on this PC. If you aren't connected to it yet:\n\n"
+            f"Claude Code: run this, then start a new session.\n\n{command}\n\n"
+            "Claude Desktop and most others: add this to the MCP settings (for Claude Desktop claude_desktop_config.json, next to what is there), then restart the program.\n\n"
+            f"{json.dumps({'mcpServers': {'streamdock-soundboard': server}}, indent=2, ensure_ascii=False)}\n\n"
+            f"Once connected, call its tool \"guide\" first and follow it. Without MCP: read {root / 'AGENTS.md'}.\n")
 
 
 def main():

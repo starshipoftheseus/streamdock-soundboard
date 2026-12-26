@@ -67,6 +67,16 @@ after" in the editor's settings changes that; 0 keeps the connection all the tim
 Check the Windows volume mixer, which output device is selected, and the volume of "This PC" under Speakers in the
 editor.
 
+**A playlist opens but doesn't start.**
+It plays in the app or the browser on this PC, and those decide. YouTube: let the site play sound by itself (in Chrome or
+Edge: the icon left of the address, "Site settings", Sound: Allow). Spotify: be signed in; free accounts can be limited.
+Apple Music: the soundboard presses its Play button, which only works while its window can be opened and the PC isn't locked.
+Without the app, the web page opens and you press play there.
+
+**A key for the volume of one program says it isn't playing.**
+Windows only has a volume for a program that is using sound. Start something in it first. The name is that of its file, as
+Task Manager shows it under Details.
+
 ## The editor and the server
 
 **The page says to open it from the soundboard.**

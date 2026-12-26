@@ -9,3 +9,13 @@ Two downloads, the same program:
 You need Windows 10 or 11 (64-bit). The deck is a Mirabox Stream Dock 293S V3; you can set everything up before you have
 it. HomePods or other AirPlay speakers are optional. The [README](https://github.com/starshipoftheseus/streamdock-soundboard#readme) has the rest,
 also about [updating](https://github.com/starshipoftheseus/streamdock-soundboard#update).
+
+## New in 1.2.0
+
+- **Playlists**: a key that starts a playlist, album or song from Spotify, Apple Music or YouTube.
+- **Dice**: d20 with advantage, 3d6+2, 2d12 with Hope and Fear, pools that count successes, and keys to add or remove dice.
+- **For AI assistants**: "Settings" has a message to paste into your assistant, which can then find your speakers, add your
+  sounds and fill the keys with you.
+- **More kinds of keys**: mouse, volume of the PC, microphone or one program, close a program, short/double/long press, one
+  after another, switch layout, stopwatch, weather, clocks of other cities, and macros that repeat.
+- **Looks**: animated GIFs as icons, and the place, size and colour of labels.

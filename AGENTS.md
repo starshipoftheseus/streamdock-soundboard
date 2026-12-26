@@ -106,6 +106,8 @@ Sounds on two pages, a folder and page buttons:
 }
 ```
 
+Different sounds from different speakers are one `scene` key with a `speaker` in each layer ([example](docs/LAYOUTS.md#sound-with-a-direction)).
+
 A page for one program, with a hotkey and a macro (several steps on one key):
 
 ```json
@@ -128,8 +130,12 @@ The full list of actions and settings is `soundboard actions`; more about the fo
 ## MCP
 
 `soundboard mcp` is an MCP server over stdio. It starts the background server when needed. Its tools:
-`deck_status`, `see_deck` (returns a picture), `list_actions`, `list_sounds`, `get_layout`, `set_keys`, `edit_pages`,
-`use_layout`, `show_page`, `press_key`, `run_action`, `play_test`, `stop_sounds`.
+`guide` (read this first), `deck_status`, `see_deck` (returns a picture), `list_actions`, `list_sounds`, `get_layout`,
+`set_keys`, `edit_pages`, `use_layout`, `show_page`, `find_speakers`, `get_settings`, `change_settings`, `add_files`,
+`add_pack`, `press_key`, `run_action`, `play_test`, `stop_sounds`.
+
+How to set up a deck for somebody, step by step, with ideas: [docs/ASSISTANTS.md](docs/ASSISTANTS.md). It is worth reading
+also without MCP. `soundboard mcp --setup` prints the set-up below with the real paths filled in.
 
 Start the soundboard once first (`soundboard open`). Replace `C:\path\to\Stream Dock Soundboard` with where this folder
 really is.
@@ -137,7 +143,7 @@ really is.
 Claude Code:
 
 ```
-claude mcp add --transport stdio streamdock-soundboard -- "C:\path\to\Stream Dock Soundboard\python\python.exe" -m soundboard mcp
+claude mcp add --transport stdio streamdock-soundboard "--" "C:\path\to\Stream Dock Soundboard\python\python.exe" -m soundboard mcp
 ```
 
 Claude Desktop (`claude_desktop_config.json`, then restart the app):

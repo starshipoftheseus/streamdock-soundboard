@@ -23,7 +23,7 @@ from .action import SPEAKER_WORDS
 PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp")
 NOTES = (".txt", ".md")          # who made it, and what you may do with it
 MAX_FILES, MAX_BYTES = 5000, 2_000_000_000
-NOT_FILES = ("label", "text", "command", "target", "arguments", "url", "headers", "body")  # settings that never name a sound
+NOT_FILES = ("label", "text", "command", "target", "arguments", "url", "link", "headers", "body")  # settings that never name a sound
 MAX_PATH = 250                   # letters in a full path; Windows stops at 260
 DAMAGED = (zipfile.BadZipFile, zipfile.LargeZipFile, zlib.error, lzma.LZMAError, struct.error, EOFError, ValueError, OverflowError,
            NotImplementedError)
@@ -177,11 +177,11 @@ def _sort(z, homes):
     return found, names, left_out
 
 
-def _free_name(name):
+def _free_name(name, also=()):
     """A layout name that isn't taken, from whatever the file was called."""
     name = unicodedata.normalize("NFKD", name.replace("ß", "ss"))
     name = re.sub(r"\s+", " ", re.sub(r"[^A-Za-z0-9 _-]+", "", name)).strip(" _-")[:50].strip() or "Layout"
-    taken = {n.lower() for n in layout.names()}
+    taken = {n.lower() for n in (*layout.names(), *also)}
     return next(n for n in (name, *(f"{name} {i}" for i in range(2, 10000))) if n.lower() not in taken)
 
 
@@ -203,7 +203,7 @@ def install(file, name=None, replace=False, speakers=()):
                 ready, layouts = _unpack(z, found, left_out, work)
             if not ready["sounds"] and not ready["icons"] and not layouts:
                 raise UserError("There are no sounds, pictures or layouts in this file that can be used.")
-            unknown = _rename(layouts, name, names, ready, speakers)
+            layouts, unknown = _rename(layouts, name, names, ready, speakers)
             saved = _put(ready, layouts, homes, work)
         except DAMAGED:
             raise UserError("This isn't a zip file, or it is damaged.") from None
@@ -230,7 +230,7 @@ def _unpack(z, found, left_out, work):
                     why = "too big"
                     raise UserError(why)
                 if kind == "icons":
-                    library.save_picture(z.read(item), new)
+                    new = library.save_picture(z.read(item), new)
                 else:
                     with z.open(item) as source, open(new, "wb") as out:
                         shutil.copyfileobj(source, out, 1024 * 1024)
@@ -245,22 +245,26 @@ def _unpack(z, found, left_out, work):
 
 
 def _rename(layouts, name, names, ready, speakers):
-    """Make the keys name the files where they are going to be. Returns the speakers that aren't here."""
-    unknown = set()
+    """Make the keys name the files where they are going to be. Returns the layouts by the names
+    they get here, and the speakers that aren't here."""
+    unknown, new = set(), {}
+    for wanted in layouts:
+        new[wanted] = _free_name(wanted, new.values())
+    by_name = {wanted.lower(): name_here for wanted, name_here in new.items()}
 
     def change(setting, text):
         if setting == "speaker" and text not in (*SPEAKER_WORDS, *speakers):
             unknown.add(text)
             return "default"
+        if setting == "layout":  # a key that switches to another layout of this pack
+            return by_name.get(text.lower(), text)
         if setting == "speaker" or setting in NOT_FILES:
             return text
         kind = "icons" if setting == "icon" else "sounds"
         short = names.get((kind, unicodedata.normalize("NFC", text.replace("\\", "/")).lower()))
         return f"{name}/{short}" if short in ready[kind] else text
 
-    for wanted, data in layouts.items():
-        layouts[wanted] = _keys(data, change)
-    return sorted(unknown)
+    return {new[wanted]: _keys(data, change) for wanted, data in layouts.items()}, sorted(unknown)
 
 
 def _put(ready, layouts, homes, work):
@@ -273,6 +277,11 @@ def _put(ready, layouts, homes, work):
                 target, before = home / f"{short}{new.suffix if kind == 'icons' else ''}", None
                 made += [folder for folder in target.parents if not folder.exists()][::-1]
                 target.parent.mkdir(parents=True, exist_ok=True)
+                if kind == "icons":  # the same picture as another kind of file would still be found first
+                    for other in (target.with_name(f"{Path(short).name}{e}") for e in library.ICON_EXTENSIONS if e != new.suffix):
+                        if other.is_file():
+                            other.replace(work / f"before-{len(done)}")
+                            done.append((other, work / f"before-{len(done)}"))
                 if target.is_dir():
                     raise UserError(f"There is a folder where {target.name} should go: {target}")
                 if target.exists():

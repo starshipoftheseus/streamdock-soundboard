@@ -1,6 +1,8 @@
 """Draws what a key shows. Everything is drawn at twice the deck's size: the editor shows it like that, the deck gets
 it scaled down, which keeps the edges smooth."""
 import os
+import time
+from bisect import bisect_right
 from functools import lru_cache
 from pathlib import Path
 
@@ -91,7 +93,7 @@ def _fit(draw, text, width, height, sizes, max_lines):
     return font, lines
 
 
-def _write(draw, text, box, sizes, max_lines, color=WHITE):
+def _write(draw, text, box, sizes, max_lines, color=WHITE, edge=None):
     """Write text in the middle of a box (left, top, right, bottom), as big as it fits."""
     left, top, right, bottom = box
     if turned := rtl.needed(text):
@@ -99,7 +101,55 @@ def _write(draw, text, box, sizes, max_lines, color=WHITE):
     font, lines = _fit(draw, text, right - left, bottom - top, sizes, max_lines)
     if turned:
         lines = [rtl.seen(line) for line in lines]
-    draw.multiline_text(((left + right) / 2, (top + bottom) / 2), "\n".join(lines), font=font, fill=color, anchor="mm", align="center", spacing=0)
+    draw.multiline_text(((left + right) / 2, (top + bottom) / 2), "\n".join(lines), font=font, fill=color, anchor="mm", align="center", spacing=0,
+                        stroke_width=5 if edge else 0, stroke_fill=edge)
+
+
+@lru_cache(maxsize=64)
+def _times(path, _mtime):
+    """When each picture of an icon that moves ends, in milliseconds."""
+    ends, end = [], 0
+    try:
+        with Image.open(path) as source:
+            for n in range(min(getattr(source, "n_frames", 1), library.MAX_FRAMES)):
+                source.seek(n)
+                end += max(int(source.info.get("duration") or 100), 20)
+                ends.append(end)
+    except Exception:  # damaged files make Pillow fail in all sorts of ways; drawing it then shows that
+        return []
+    return ends
+
+
+def frame_now(icon):
+    """Which picture of an icon that moves is due now. None for the others."""
+    path = library.icon_path(icon) if icon else None
+    if not path or path.suffix.lower() != ".gif":
+        return None
+    try:
+        ends = _times(path, path.stat().st_mtime_ns)
+    except OSError:  # it was removed just now
+        return None
+    return bisect_right(ends, time.monotonic() * 1000 % ends[-1]) if len(ends) > 1 else None
+
+
+@lru_cache(maxsize=16)
+def _moving(path, _mtime, size):
+    """All pictures of an icon that moves, treated alike: (pictures, are they plain shapes)."""
+    pictures = []
+    with Image.open(path) as source:
+        for n in range(min(source.n_frames, library.MAX_FRAMES)):
+            source.seek(n)
+            picture = source.convert("RGBA")
+            picture.thumbnail((256, 256))
+            pictures.append(picture)
+    if all(p.getchannel("A").getextrema()[0] > 200 for p in pictures):
+        return [p.convert("RGB") for p in pictures], False
+    return [ImageOps.contain(p, (size, size), Image.Resampling.LANCZOS) for p in pictures], all(_colourless(p) for p in pictures)
+
+
+def _colourless(picture):
+    small, alpha = picture.convert("RGB").resize((32, 32)), picture.getchannel("A").resize((32, 32))
+    return all(max(p) - min(p) < 24 for p, a in zip(small.get_flattened_data(), alpha.get_flattened_data()) if a > 200)
 
 
 @lru_cache(maxsize=200)
@@ -110,9 +160,7 @@ def _icon(path, _mtime, size):
     alpha = picture.getchannel("A")
     if alpha.getextrema()[0] > 200:
         return picture.convert("RGB"), False
-    box = picture.convert("RGB").resize((32, 32)), alpha.resize((32, 32))
-    pixels = [p for p, a in zip(box[0].get_flattened_data(), box[1].get_flattened_data()) if a > 200]
-    plain = all(max(p) - min(p) < 24 for p in pixels)
+    plain = _colourless(picture)
     shape = alpha.point(lambda v: 255 * (v > 24)).getbbox()
     if shape and path.stem not in library.SHIPPED_ICONS and max((shape[2] - shape[0]) / picture.width, (shape[3] - shape[1]) / picture.height) < 0.7:
         picture = picture.crop(shape)  # mostly empty border: icon packs come in all sorts
@@ -162,28 +210,38 @@ def draw(look, side=False):
 
     picture, plain = look.get("image") or (_small_pictures(look["inside"]) if look.get("inside") else None), False
     if not picture and look.get("icon") and (path := library.icon_path(look["icon"])):
-        picture, plain = _icon(path, path.stat().st_mtime_ns, 104)
+        if look.get("frame") is None:
+            picture, plain = _icon(path, path.stat().st_mtime_ns, 104)
+        else:
+            pictures, plain = _moving(path, path.stat().st_mtime_ns, 104)
+            picture = pictures[look["frame"] % len(pictures)]
+    at, ink = look.get("labelAt") or "bottom", look.get("labelColor") or WHITE
+    most = {"small": 24, "large": 46}.get(look.get("labelSize"))
     if picture and not text and picture.mode == "RGB":  # a photo: fill the key with it
         scale = max(width / picture.width, height / picture.height)
         full = picture.resize((round(picture.width * scale), round(picture.height * scale)), Image.Resampling.LANCZOS)
         image.paste(full, ((width - full.width) // 2, (height - full.height) // 2))
         if label:
+            tall = 66 if most == 46 else 52
+            top = {"top": 7, "middle": (height - tall) // 2}.get(at, height - tall)
             shade = Image.new("L", (width, height), 0)
-            ImageDraw.Draw(shade).rectangle((0, height - 52, width, height), fill=170)
+            ImageDraw.Draw(shade).rectangle((0, top, width, top + tall), fill=170)
             image.paste("black", (0, 0), shade)
-            _write(d, label, (8, height - 52, width - 8, height - 6), range(32, 20, -2), 1)
+            _write(d, label, (8, top, width - 8, top + tall - 6), range(most or 32, 18, -2), 1, ink)
     elif text:
         _write(d, text, (9, 14, width - 9, height - (54 if label or note else 12)), range(72, 22, -4), 3)
         if label or note:
             _write(d, note or label, (7, height - 54, width - 7, height - 12), range(28, 18, -2), 1, WHITE if on else DIM)
     elif picture:
-        top = 18 if label else (height - 104) // 2
+        top = {"top": height - 116, "middle": (height - 104) // 2}.get(at, 18) if label else (height - 104) // 2
         x, y = round(middle - picture.width / 2), round(top + (104 - picture.height) / 2)
         image.paste(Image.new("RGB", picture.size, WHITE if on else color) if plain else picture.convert("RGB"), (x, y), picture.getchannel("A"))
         if label:
-            _write(d, label, (6, 124, width - 6, height - 6), range(34, 17, -2), 2)
+            box = {"top": (6, 12, width - 6, 74), "middle": (6, 60, width - 6, height - 60)}.get(at, (6, 124, width - 6, height - 6))
+            _write(d, label, box, range(most or 34, 17, -2), 2, ink, BACKGROUND if at == "middle" else None)
     elif label:
-        _write(d, label, (9, 14, width - 9, height - 12), range(48, 22, -2), 3)
+        box = {"top": (9, 14, width - 9, 80), "bottom": (9, height - 80, width - 9, height - 12)}.get(look.get("labelAt"), (9, 14, width - 9, height - 12))
+        _write(d, label, box, range({24: 30, 46: 64}.get(most, 48), 22, -2), 3, ink)
 
     if label or text or picture:
         d.rectangle((0, 0, width, 7), fill=color)

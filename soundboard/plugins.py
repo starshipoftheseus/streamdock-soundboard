@@ -8,7 +8,7 @@ import sys
 from . import PLUGINS, UserError, actions
 from .action import Action, valid_id
 
-BUILT_IN = ("sound", "deck", "pc", "info")
+BUILT_IN = ("sound", "music", "deck", "pc", "info")
 log = logging.getLogger("plugins")
 
 

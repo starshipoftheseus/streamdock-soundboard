@@ -154,7 +154,9 @@ label.check { display: inline-flex; gap: 6px; align-items: center; cursor: point
 .err { color: var(--bad); font-size: 12px; font-weight: 600; }
 button.link { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; }
 .risks { margin: 0; padding-left: 18px; max-height: 210px; overflow: auto; flex: none; overflow-wrap: anywhere; }
-dialog summary { cursor: pointer; }
+dialog summary, #label-style summary { cursor: pointer; }
+#label-style[open] { display: grid; gap: 8px; }
+#label-style[open]::details-content { display: grid; gap: 8px; }
 .iconlist { display: flex; flex-direction: column; gap: 10px; }
 .iconlist h3 { margin-bottom: 6px; overflow-wrap: anywhere; }
 .alert { background: var(--bad-soft); color: var(--bad); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; }
@@ -907,8 +909,27 @@ function iconUrl(name) {
 function tile(icon, color) {
   const mark = el("i", { "aria-hidden": "true" });
   if (color) mark.style.background = color;
-  if (icon) iconUrl(icon).then((url) => { if (url) mark.style.setProperty("--icon", `url("${url}")`); });
+  if (icon) iconUrl(icon).then((url) => { if (!url) return;
+    mark.style.setProperty("--icon", `url("${url}")`);
+    isPhoto(url).then((photo) => {   // a shape takes the colour; a photo would only be a square of it
+      if (photo) mark.style.cssText = `background:url("${url}") center/cover;mask:none;-webkit-mask:none;border-radius:4px`;
+    });
+  });
   return el("span", { class: "tile" }, mark);
+}
+const photos = new Map();
+function isPhoto(url) {
+  if (!photos.has(url)) photos.set(url, new Promise((done) => {
+    const image = new Image();
+    image.onload = () => {
+      const canvas = el("canvas", { width: 8, height: 8 }), draw = canvas.getContext("2d");
+      draw.drawImage(image, 0, 0, 8, 8);
+      done(draw.getImageData(0, 0, 8, 8).data.every((v, i) => i % 4 !== 3 || v > 200));
+    };
+    image.onerror = () => done(false);
+    image.src = url;
+  }));
+  return photos.get(url);
 }
 
 // ---- the deck -----------------------------------------------------------------------------------------------
@@ -1604,7 +1625,8 @@ const openCards = new WeakSet();
 const valueOf = (settings, f) => settings?.[f.name] ?? f.default;
 const visible = (f, fields, settings) => Object.entries(f.only || {}).every(([name, allowed]) => {
   const other = fields.find((x) => x.name === name);
-  return allowed.includes(other ? valueOf(settings, other) : settings?.[name]);
+  // what depends on a setting that is hidden itself counts with its default, as on the server
+  return allowed.includes(!other ? settings?.[name] : visible(other, fields, settings) ? valueOf(settings, other) : other.default);
 });
 
 function renderFields(fields, get, prefix, depth = 0) {
@@ -1671,6 +1693,12 @@ function renderField(f, get, id, depth) {
       if (!options.includes(value)) options.unshift(value);
       return box(el("select", { id, ...described, onchange: (e) => set(e.target.value) },
         options.map((n) => el("option", { value: n, selected: n === value }, isFolder(n) ? n : n ? `${n} (no such folder)` : "Choose a folder"))));
+    }
+    case "layout": {
+      const options = [...layouts];
+      if (!options.includes(value)) options.unshift(value);
+      return box(el("select", { id, ...described, onchange: (e) => set(e.target.value) },
+        options.map((n) => el("option", { value: n, selected: n === value }, layouts.includes(n) ? n : n ? `${n} (no such layout)` : "Choose a layout"))));
     }
     case "speaker": return titled(speakerInput(value, id, set));
     case "sounds": return titled(soundsInput(value, id, set, get, f));
@@ -2127,6 +2155,7 @@ function keyPanel(pos) {
         placeholder: !automatic ? "Automatic" : key.label === "" ? "No label" : autoLabel(key) || "Automatic",
         oninput: (e) => setLook("label", e.target.value || undefined, false) }),
       automatic && key.label === "" ? el("div", {}, el("button", { type: "button", id: "label-auto", onclick: () => setLook("label", undefined) }, "Use the automatic label")) : null),
+    labelStyle(key, setLook),
     folder !== null ? null : iconField,
     el("div", { class: "field", role: "group", "aria-label": "Colour" }, el("span", { class: "title" }, "Colour"),
       colourInput(key.color, kind?.color, setLook)),
@@ -2154,6 +2183,23 @@ function keyPanel(pos) {
       el("option", { value: "" }, "Move to page..."), elsewhere.map(([p, i]) => el("option", { value: String(i) }, p.folder ? `Folder: ${p.name}` : p.name))) : null));
   queueMicrotask(updateKeyProblem);
   return out;
+}
+
+/* Where the label is, its size and its colour. Closed unless something in it is set. */
+let labelStyleOpen = false;
+function labelStyle(key, setLook) {
+  const choice = (name, title, options) => el("div", { class: "field" }, el("label", { htmlFor: `key-${name}` }, title),
+    el("select", { id: `key-${name}`, onchange: (e) => setLook(name, e.target.selectedIndex ? options[e.target.selectedIndex][0] : undefined) },
+      options.map(([v, text], i) => el("option", { value: v, selected: key[name] ? key[name] === v : !i }, text))));
+  const box = el("details", { id: "label-style", open: labelStyleOpen || !!(key.labelAt || key.labelSize || key.labelColor),
+    ontoggle: (e) => { labelStyleOpen = e.target.open; } }, el("summary", {}, "How the label looks"),
+    choice("labelAt", "Place", [["", "Automatic"], ["top", "Top"], ["middle", "Middle"], ["bottom", "Bottom"]]),
+    choice("labelSize", "Size", [["normal", "Normal"], ["small", "Small"], ["large", "Large"]]),
+    el("div", { class: "field" }, el("label", { htmlFor: "key-labelColor" }, "Colour of the text"), el("div", { class: "row" },
+      el("input", { type: "color", id: "key-labelColor", value: /^#[0-9a-f]{6}$/i.test(key.labelColor || "") ? key.labelColor.toLowerCase() : "#ffffff",
+        oninput: (e) => setLook("labelColor", e.target.value.toUpperCase(), false) }),
+      el("button", { type: "button", id: "labelColor-auto", onclick: () => setLook("labelColor", undefined) }, "White"))));
+  return box;
 }
 
 function colourInput(color, usual, setLook) {
@@ -2245,6 +2291,7 @@ let iconChosen = null;
 async function uploadIcon(file) {
   try {
     const bitmap = await createImageBitmap(file);
+    const moves = /^image\/(gif|webp)$/.exec(file.type);   // these may move, which only the server can keep
     const canvas = el("canvas", { width: 192, height: 192 });
     const scale = Math.min(192 / bitmap.width, 192 / bitmap.height);
     canvas.getContext("2d").drawImage(bitmap, (192 - bitmap.width * scale) / 2, (192 - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale);
@@ -2252,7 +2299,7 @@ async function uploadIcon(file) {
     const base = file.name.normalize("NFC").replace(/\.[^.]*$/, "").toLowerCase().replace(/[^\p{L}\p{N} _-]+/gu, " ").replace(/ +/g, " ").slice(0, 40).replace(/^[ _-]+|[ _-]+$/g, "") || "picture";
     let name = base;
     for (let i = 2; lib.icons.includes(name); i++) name = `${base}-${i}`;
-    await api("PUT", `/api/icons/${encodeURIComponent(name)}.png`, png, { raw: true });
+    await api("PUT", `/api/icons/${encodeURIComponent(name)}.${moves ? moves[1] : "png"}`, moves ? file : png, { raw: true });
     await refreshLibrary();
     iconChosen?.(name);
   } catch (e) {
@@ -2586,6 +2633,12 @@ async function openSettings() {
     number("latencyMs", "Speaker delay (latency)", "How far ahead sound is sent to speakers. Higher is steadier, lower reacts faster.", 250, 2000, "ms"),
     number("idleMinutes", "Let go of speakers after", "Minutes without sound before the connection to a speaker is closed. 0 keeps it open.", 0, 1440, "minutes"),
     windowsSwitch("autostart", "Start when I sign in to Windows", now), windowsSwitch("startMenu", "Show in the Start menu", now),
+    el("hr"), el("h3", {}, "AI assistants"),
+    el("div", { class: "help" }, "An assistant such as Claude can set up your deck with you. This message tells it how to connect; it holds no passwords."),
+    el("div", {}, el("button", { type: "button", id: "copy-assistant", onclick: async () => {
+      try { await navigator.clipboard.writeText((await api("GET", "/api/assistant")).message); toast("Copied. Paste it into your assistant."); }
+      catch (err) { fail(err); }
+    } }, "Copy the message for an assistant")),
     el("hr"), el("h3", {}, "Plug-ins"), plugins,
     el("div", {}, el("button", { type: "button", id: "reloadplugins", onclick: async (e) => {
       const button = e.target;
@@ -2713,7 +2766,8 @@ function exportDialog() {
 
 /* What an imported layout could do to this PC, so it can be read before it is saved. */
 const RISKY = { command: "Runs a command", open: "Opens a program, file or address", type: "Types text", hotkey: "Presses keys",
-  "web-request": "Contacts a web address", media: "Presses a media button" };
+  "web-request": "Contacts a web address", media: "Presses a media button", playlist: "Starts a playlist",
+  mouse: "Uses the mouse", close: "Closes a program", "pc-volume": "Changes a volume of the PC" };
 function risks(data) {
   const found = [];
   const look = (x, where) => {
@@ -2724,7 +2778,7 @@ function risks(data) {
       const what = RISKY[id] || (id.includes(".") ? `Uses the plug-in action ${id}` : actions.has(id) ? null : `Uses an action this PC doesn't have: ${id}`);
       const s = x.settings || {};
       const detail = id === "command" ? s.command : id === "open" ? [s.target, s.arguments].filter(Boolean).join(" ") : id === "type" ? s.text
-        : id === "hotkey" ? s.keys : id === "web-request" ? [s.method, s.url, s.headers && JSON.stringify(s.headers), s.body].filter(Boolean).join(" ") : id === "media" ? s.button
+        : id === "hotkey" ? s.keys : id === "web-request" ? [s.method, s.url, s.headers && JSON.stringify(s.headers), s.body].filter(Boolean).join(" ") : id === "media" ? s.button : id === "playlist" ? s.link
         : Object.keys(s).length ? JSON.stringify(s) : "";
       if (what) found.push({ where, what, detail: String(detail ?? "") });
     }

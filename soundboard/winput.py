@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 from . import UserError
 
-INPUT_KEYBOARD = 1
+INPUT_MOUSE, INPUT_KEYBOARD = 0, 1
 KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE = 1, 2, 4
 ULONG_PTR = ctypes.c_size_t
 TAP_SECONDS = 0.03   # games look at the keyboard once per frame, so a press of no length is missed
@@ -14,7 +14,7 @@ BATCH = 32           # characters typed at a time, so slow programs can keep up
 BATCH_SECONDS = 0.01
 
 
-class MOUSEINPUT(ctypes.Structure):   # never sent, but it is the largest one and so sets the size of INPUT
+class MOUSEINPUT(ctypes.Structure):
     _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG), ("mouseData", wintypes.DWORD),
                 ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD), ("dwExtraInfo", ULONG_PTR)]
 
@@ -212,3 +212,57 @@ def type_text(text):
         if start:
             time.sleep(BATCH_SECONDS)
         _insert([event for char in text[start:start + BATCH] for event in _character_events(char)])
+
+
+# ---- the mouse
+BUTTONS = {"left": (2, 4, 0), "right": (8, 16, 0), "middle": (32, 64, 0), "back": (128, 256, 1), "forward": (128, 256, 2)}  # down, up, which
+WHEEL, NOTCH = {"scroll": 0x800, "scroll-side": 0x1000}, 120
+
+
+def _mouse(flags, data=0):
+    return INPUT(type=INPUT_MOUSE, mi=MOUSEINPUT(dwFlags=flags, mouseData=data & 0xFFFFFFFF))
+
+
+def mouse_place():
+    point = wintypes.POINT()
+    _user32.GetCursorPos(ctypes.byref(point))
+    return point.x, point.y
+
+
+def move_mouse(x, y):
+    if not _user32.SetCursorPos(int(x), int(y)):
+        raise UserError("Windows didn't let us move the mouse.")
+    time.sleep(TAP_SECONDS)
+
+
+def _button(name):
+    """Windows takes the real buttons here. For left-handed people, who swapped them, "left" is the right one."""
+    if name in ("left", "right") and _user32.GetSystemMetrics(23):  # SM_SWAPBUTTON
+        name = "right" if name == "left" else "left"
+    return BUTTONS[name]
+
+
+def click(button="left", times=1):
+    press, release, which = _button(button)
+    for _ in range(times):
+        _insert([_mouse(press, which)])
+        try:
+            time.sleep(TAP_SECONDS)
+        finally:
+            _insert([_mouse(release, which)])
+        time.sleep(TAP_SECONDS)
+
+
+def drag(button, x, y):
+    press, release, which = _button(button)
+    _insert([_mouse(press, which)])
+    try:
+        fx, fy = mouse_place()
+        for n in range(1, 11):  # in small moves: many programs don't notice a jump
+            move_mouse(fx + (x - fx) * n / 10, fy + (y - fy) * n / 10)
+    finally:
+        _insert([_mouse(release, which)])
+
+
+def scroll(notches, sideways=False):
+    _insert([_mouse(WHEEL["scroll-side" if sideways else "scroll"], round(notches * NOTCH))])

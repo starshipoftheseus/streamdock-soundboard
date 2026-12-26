@@ -402,3 +402,30 @@ def test_importing_says_what_the_keys_do_to_the_pc(zipped, capsys, monkeypatch):
         assert line in out
     assert "key 2" not in out
     assert cli.main(["show", "L"]) == 0 and "Main, key 1: runs a command: calc.exe" in capsys.readouterr().out
+
+
+def test_pictures_that_move_keep_moving(zipped):
+    out = io.BytesIO()
+    Image.new("RGB", (40, 40), "red").save(out, "GIF", save_all=True, append_images=[Image.new("RGB", (40, 40), "blue")], duration=100)
+    pack.install(zipped({"party.png": picture()}), "Fun")
+    done = pack.install(zipped({"party.gif": out.getvalue()}), "Fun", replace=True)
+    assert done["icons"] == ["Fun/party"] and files(library.ICONS / "Fun") == ["party.gif"]  # the .png made way for it
+    layout.save("L", pages({"1": {"action": "label", "icon": "Fun/party"}}))
+    pack.export("L", library.ICONS.parent / "out.zip")
+    assert "icons/Fun/party.gif" in contents(library.ICONS.parent / "out.zip")
+
+
+def test_keys_that_switch_layouts_find_the_new_names(zipped):
+    layout.save("B", pages({}))  # yours, which has nothing to do with it
+    to = lambda name: pages({"1": key("layout", layout=name)})  # noqa: E731
+    done = pack.install(zipped({"layouts/A.json": to("b"), "layouts/B.json": to("A")}))
+    assert done["layouts"] == ["A", "B 2"]
+    assert [layout.load(n)["pages"][0]["keys"]["1"]["settings"]["layout"] for n in done["layouts"]] == ["B 2", "A"]
+
+
+def test_a_damaged_moving_picture_is_left_out(zipped, ding):
+    out = io.BytesIO()
+    frames = [Image.new("RGB", (40, 40), (n * 20, 9, 9)) for n in range(10)]
+    frames[0].save(out, "GIF", save_all=True, append_images=frames[1:], duration=100)
+    done = pack.install(zipped({"a.wav": ding, "bad.gif": out.getvalue()[:30]}))
+    assert done["sounds"] and not done["icons"] and done["leftOut"][0]["file"] == "bad.gif"

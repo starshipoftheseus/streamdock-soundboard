@@ -12,7 +12,7 @@ START = "<!-- actions:start (made by tools/make_docs.py, don't edit by hand) -->
 END = "<!-- actions:end -->"
 CATEGORIES = ("Sound", "Deck", "Macros", "Keyboard and PC", "Information")  # others follow, in alphabetical order
 TYPES = {"text": "text", "number": "number", "bool": "true / false", "choice": "choice", "hotkey": "hotkey",
-         "path": "path", "sounds": "sounds", "speaker": "speaker", "page": "page", "folder": "folder", "steps": "steps", "list": "list"}
+         "path": "path", "sounds": "sounds", "speaker": "speaker", "page": "page", "folder": "folder", "layout": "layout", "steps": "steps", "list": "list"}
 
 
 def cell(value):

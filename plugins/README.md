@@ -2,7 +2,8 @@
 
 A plug-in adds new things a key can do. Each one is a folder here with a `plugin.py` in it.
 
-- `dice/` rolls dice. It is also the example to copy.
+- `dice/` rolls dice: totals like d20 or 3d6+2, 2d12 with Hope and Fear, or pools that count successes. It is also the
+  example to copy.
 
 To add one, put its folder here, then restart the soundboard (`soundboard restart`) or press the reload button
 for plug-ins in the editor. How to write one: [docs/PLUGINS.md](../docs/PLUGINS.md).

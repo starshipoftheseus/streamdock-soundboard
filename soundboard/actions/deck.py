@@ -2,7 +2,7 @@
 import asyncio
 import random
 
-from .. import layout
+from .. import UserError, layout
 from ..action import Action, Field
 
 
@@ -60,11 +60,13 @@ class DeckOff(Action):
 class Macro(Action):
     id, name, category, icon, color = "macro", "Macro", "Macros", "list", "#8E44AD"
     description = "Does several things one after another. Press again while it runs to stop it."
-    fields = [Field("steps", "steps", "Steps", required=True)]
+    fields = [Field("steps", "steps", "Steps", required=True),
+              Field("times", "number", "How often", 1, min=0, max=9999, unit="times",
+                    help="0 = again and again, until you press the key once more. (As a step in something else: once.)")]
 
     def __init__(self, *args):
         super().__init__(*args)
-        self.steps, self.running = self.app.make(self.settings["steps"], self.owner), None
+        self.steps, self.running, self.closed = self.app.make(self.settings["steps"], self.owner), None, False
 
     async def press(self):
         if not self.key:  # inside another macro: that one waits for this one
@@ -76,13 +78,18 @@ class Macro(Action):
 
     async def _run(self):
         self.show(on=True)
+        times, done = int(self.settings["times"]) or (0 if self.key else 1), 0
         try:
-            for step in self.steps:
-                await step.press()
+            while (not times or done < times) and not (self.closed and done):  # its key is gone: nobody could stop it
+                done += 1
+                for step in self.steps:
+                    await step.press()
+                await asyncio.sleep(0 if done == times else 0.05)  # steps that take no time mustn't keep the program busy
         finally:
             self.show(on=None)
 
     def close(self):
+        self.closed = True
         super().close()
         for step in self.steps:
             step.close()
@@ -118,6 +125,81 @@ class RandomStep(Action):
             step.close()
 
 
+class Cycle(Action):
+    id, name, category, icon, color = "cycle", "One after another", "Macros", "shuffle", "#8E44AD"
+    description = "Does the first of these things on the first press, the second on the next, and so on, then starts again."
+    fields = [Field("steps", "steps", "Things to do", required=True)]
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.steps, self.next = self.app.make(self.settings["steps"], self.owner), 0
+
+    def _look(self, _page, _busy):
+        step = self.steps[self.next]  # shows what the next press does
+        return {"icon": step.icon, "color": step.color}
+
+    async def press(self):
+        step, self.next = self.steps[self.next], (self.next + 1) % len(self.steps)
+        self.show(progress=self.next / len(self.steps) if self.next else None)
+        await step.press()
+
+    def close(self):
+        super().close()
+        for step in self.steps:
+            step.close()
+
+
+LONG_S, DOUBLE_S = 0.5, 0.3
+
+
+class Presses(Action):
+    id, name, category, icon, color = "presses", "Short, double and long press", "Macros", "switch", "#8E44AD"
+    description = "One key for up to three things: a short press, two quick ones, or holding it for half a second."
+    fields = [Field("short", "steps", "Short press"), Field("double", "steps", "Two quick presses", help="With something here, a short press waits a moment to see whether a second one comes."),
+              Field("long", "steps", "Long press")]
+
+    @classmethod
+    def check(cls, settings):
+        if not any(settings.values()):
+            raise UserError("add something to do for at least one kind of press.")
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.steps = {kind: self.app.make(self.settings[kind], f"{self.owner}/{kind}") for kind in ("short", "double", "long")}
+        self.holding = self.waiting = None
+
+    async def press(self):
+        if not self.key:  # in a macro nobody holds it
+            await self._do("short")
+        elif self.waiting and not self.waiting.done():
+            self.waiting.cancel()
+            self.start(self._do("double"))
+        else:
+            self.holding = self.start(asyncio.sleep(LONG_S))
+            self.holding.add_done_callback(lambda held: None if held.cancelled() else self.start(self._do("long")))
+
+    async def release(self):
+        held, self.holding = self.holding, None
+        if held and not held.done():
+            held.cancel()
+            self.waiting = self.start(self._short())
+
+    async def _short(self):
+        if self.steps["double"]:
+            await asyncio.sleep(DOUBLE_S)
+        self.start(self._do("short"))  # on its own: from here a second press is a new one
+
+    async def _do(self, kind):
+        for step in self.steps[kind]:
+            await step.press()
+
+    def close(self):
+        super().close()
+        for steps in self.steps.values():
+            for step in steps:
+                step.close()
+
+
 class Switch(Action):
     id, name, category, icon, color = "switch", "On/off switch", "Macros", "switch", "#27AE60"
     description = "Does one thing on the first press and another on the second, and shows which is active."
@@ -138,6 +220,18 @@ class Switch(Action):
         super().close()
         for step in (*self.steps[True], *self.steps[False]):
             step.close()
+
+
+class Layout(Action):
+    id, name, category, icon, color = "layout", "Switch layout", "Deck", "window", "#7F8C8D"
+    description = "Puts another layout on the deck: another set of pages. Put one there too that goes back."
+    fields = [Field("layout", "layout", "Layout", required=True)]
+
+    def _look(self, _page, _busy):
+        return {"label": self.settings["layout"]}
+
+    async def press(self):
+        self.app.use_layout(self.settings["layout"])
 
 
 class Label(Action):

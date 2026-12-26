@@ -32,7 +32,7 @@ def test_every_key_works_without_any_speaker(example):
 
 def test_pages(example):
     data, _actions = example
-    assert layout.main_pages(data) == ["Ambience", "Effects", "PC"] and layout.folders(data) == ["Doors"]
+    assert layout.main_pages(data) == ["Ambience", "Effects", "PC"] and layout.folders(data) == ["Doors", "Dice"]
     for page in data["pages"]:  # every page and folder has a way on
         shown = layout.on_page(data, page)
         assert any(key["action"] == "page" for _place, key in shown.values()), page["name"]
@@ -53,7 +53,7 @@ def test_page_buttons_and_stop_all_are_on_every_page(example):
 def test_the_folder_has_a_key_and_a_way_back(example):
     data, _actions = example
     openers = [key for key in places(data) if key["action"] == "folder"]
-    assert [key["settings"]["page"] for key in openers] == ["Doors"] and openers[0]["icon"]
+    assert [key["settings"]["page"] for key in openers] == ["Dice", "Doors"] and all(key["icon"] for key in openers)
     doors = next(p for p in data["pages"] if p["name"] == "Doors")
     assert layout.on_page(data, doors)["15"][1] == layout.BACK
 

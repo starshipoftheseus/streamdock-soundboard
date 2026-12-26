@@ -16,7 +16,7 @@ import sys
 
 from aiohttp import web
 
-from . import APP_ID, CACHE, EXIT_CONFIG, EXIT_PORT_IN_USE, ICONS, LOGS, ROOT, SOUNDS, UserError, __version__, config, images, layout, library, pack, windows
+from . import APP_ID, CACHE, EXIT_CONFIG, EXIT_PORT_IN_USE, ICONS, LOGS, ROOT, SOUNDS, UserError, __version__, config, images, layout, library, mcp, pack, windows
 from .board import Board, face, file_revision
 from .deck import POSITIONS
 from .player import Player
@@ -70,6 +70,7 @@ class Server:
             web.post("/api/stop", self.stop), web.get("/api/config", self.get_config), web.put("/api/config", self.put_config),
             web.post("/api/speakers/find", self.find_speakers), web.post("/api/test", self.test), web.post("/api/quit", self.quit),
             web.get("/api/windows", self.get_windows), web.put("/api/windows", self.put_windows),
+            web.get("/api/assistant", self.assistant),
         ])
 
     @web.middleware
@@ -158,8 +159,9 @@ class Server:
             look["bad"] = True
             if not isinstance(e, UserError):
                 log.info("preview: %s: %s", type(e).__name__, e)
-        if not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(look.get("color"))):
-            look["color"] = None
+        for name in ("color", "labelColor"):
+            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(look.get(name))):
+                look[name] = None
         return await asyncio.to_thread(lambda: png(images.draw(look, side)))
 
     def context(self):
@@ -180,7 +182,7 @@ class Server:
 
     async def icon(self, request):
         name = request.match_info["name"]
-        path = library.icon_path(name) or library.icon_path(re.sub(r"\.(png|jpg)$", "", name))
+        path = library.icon_path(name) or library.icon_path(re.sub(r"\.(png|jpg|gif)$", "", name))
         if not path:
             raise web.HTTPNotFound()
         return web.FileResponse(path)
@@ -193,7 +195,7 @@ class Server:
             raise Conflict(f'There already is an icon called "{name}".')
         data = await self.read(request, library.MAX_ICON)
         ICONS.mkdir(exist_ok=True)
-        await asyncio.to_thread(library.save_picture, data, ICONS / f"{name}.png")
+        await asyncio.to_thread(library.save_picture, data, ICONS / f"{name}.png")  # or .gif, if it moves
         self.board.retry()
         return web.json_response({"icon": name})
 
@@ -325,9 +327,7 @@ class Server:
 
     async def activate(self, request):
         name = layout.spelled(request.match_info["name"])
-        layout.load(name)  # raises if it can't be used
-        self.board.load_layout(name)
-        self.board.save_config(layout=name)
+        self.board.use_layout(name)
         return web.json_response({"active": name})
 
     async def set_keys(self, request):
@@ -432,6 +432,9 @@ class Server:
         for name, on in body.items():
             await asyncio.to_thread(change[name], on)
         return await self.get_windows(request)
+
+    async def assistant(self, _request):
+        return web.json_response({"message": mcp.setup()})
 
     async def quit(self, _request):
         self.quitting.set()

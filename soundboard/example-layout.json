@@ -30,7 +30,7 @@
         "8": {"action": "timer", "label": "Tea timer", "icon": "coffee", "color": "#58D68D", "settings": {"minutes": 3, "end": ["demo/bell.wav"]}},
         "9": {"action": "macro", "label": "Fanfare", "icon": "horn", "color": "#AF7AC5", "settings": {"steps": [{"action": "sound", "settings": {"files": ["demo/airhorn.wav"]}}, {"action": "wait", "settings": {"seconds": 2}}, {"action": "sound", "settings": {"files": ["demo/bell.wav"]}}]}},
         "10": {"action": "random", "label": "Surprise", "icon": "shuffle", "color": "#AF7AC5", "settings": {"steps": [{"action": "sound", "settings": {"files": ["demo/door-knock-1.wav", "demo/door-knock-2.wav", "demo/door-knock-3.wav"]}}, {"action": "sound", "settings": {"files": ["demo/beep.wav"]}}, {"action": "sound", "settings": {"files": ["demo/airhorn.wav"]}}]}},
-        "11": {"action": "dice.roll", "label": "Dice", "icon": "dice", "color": "#AF7AC5", "settings": {"dice": 2, "sides": 6}},
+        "11": {"action": "folder", "icon": "dice", "color": "#8E44AD", "settings": {"page": "Dice"}},
         "12": {"action": "folder", "icon": "door", "color": "#E67E22", "settings": {"page": "Doors"}}
       }
     },
@@ -48,7 +48,8 @@
         "10": {"action": "system", "label": "PC load", "icon": "gauge", "color": "#95A5A6"},
         "11": {"action": "brightness", "label": "Darker", "icon": "bulb", "color": "#95A5A6", "settings": {"change": "down"}},
         "12": {"action": "brightness", "label": "Brighter", "icon": "sun", "color": "#F4D03F", "settings": {"change": "up"}},
-        "13": {"action": "deck-off", "label": "Deck off", "icon": "moon", "color": "#95A5A6"}
+        "13": {"action": "deck-off", "label": "Deck off", "icon": "moon", "color": "#95A5A6"},
+        "5": {"action": "stopwatch", "label": "Stopwatch"}
       }
     },
     {
@@ -59,6 +60,21 @@
         "2": {"action": "sound", "label": "Knock 2", "icon": "door", "color": "#E67E22", "settings": {"files": ["demo/door-knock-2.wav"]}},
         "3": {"action": "sound", "label": "Knock 3", "icon": "door", "color": "#E67E22", "settings": {"files": ["demo/door-knock-3.wav"]}},
         "4": {"action": "sound", "label": "Doorbell", "icon": "bell", "color": "#F4D03F", "settings": {"files": ["demo/bell.wav"]}}
+      }
+    },
+    {
+      "name": "Dice",
+      "folder": true,
+      "keys": {
+        "1": {"action": "dice.roll", "label": "d20", "color": "#3498DB", "settings": {"sides": 20}},
+        "2": {"action": "dice.roll", "label": "Advantage", "color": "#3498DB", "settings": {"dice": 2, "sides": 20, "keep": "highest"}},
+        "3": {"action": "dice.roll", "label": "Drawback", "color": "#3498DB", "settings": {"dice": 2, "sides": 20, "keep": "lowest"}},
+        "4": {"action": "dice.roll", "label": "2d6", "color": "#3498DB", "settings": {"dice": 2}},
+        "5": {"action": "dice.roll", "label": "d100", "color": "#3498DB", "settings": {"sides": 100}},
+        "6": {"action": "dice.roll", "label": "Hope Fear", "color": "#F4D03F", "settings": {"kind": "hope-fear"}},
+        "7": {"action": "dice.roll", "label": "Dice pool", "color": "#2ECC71", "settings": {"kind": "pool", "dice": 5, "stay": 0, "name": "pool"}},
+        "8": {"action": "dice.change", "label": "One more", "icon": "arrow-right", "color": "#2ECC71", "settings": {"roll": "pool", "change": "up"}},
+        "9": {"action": "dice.change", "label": "One less", "icon": "arrow-left", "color": "#2ECC71", "settings": {"roll": "pool", "change": "down"}}
       }
     }
   ],
