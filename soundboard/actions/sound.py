@@ -188,11 +188,12 @@ class Stopwatch(Action):
 
 class Timer(Action):
     id, name, category, icon, color = "timer", "Timer", "Sound", "clock", "#E74C3C"
-    description = "Counts down on the key and can play a sound at zero. Press again to stop it, or to pause it."
+    description = "Counts down on the key and can play a sound at zero. Press again to stop it, or to pause it and go on."
     fields = [
         Field("minutes", "number", "Minutes", 5, min=0, max=999),
         Field("seconds", "number", "Seconds", 0, min=0, max=59),
-        Field("pressAgain", "choice", "Pressing it again", options=(("reset", "Stops it and puts it back"), ("pause", "Pauses it; the next press goes on"))),
+        Field("pressAgain", "choice", "Pressing it again", options=(("reset", "Stops it and puts it back"), ("pause", "Pauses it; the next press goes on")),
+              help="Paused: hold the key for a second to put it back to the start"),
         Field("end", "sounds", "Sound at zero"),
         Field("during", "sounds", "Sound while it runs", help="For example a ticking clock, or a recorded countdown"),
         Field("zeroAt", "number", "That sound reaches zero at", 0, min=0, max=86400, unit="s",
@@ -210,6 +211,7 @@ class Timer(Action):
         super().__init__(*args)
         self.total, self.running = round(self.settings["minutes"] * 60 + self.settings["seconds"]), None
         self.zero, self.left = None, None  # when it reaches zero, and what was left of it when it was paused
+        self.holding = None
 
     @staticmethod
     def clock(seconds):
@@ -217,11 +219,14 @@ class Timer(Action):
         return f"{hours}:{rest // 60:02}:{rest % 60:02}" if hours else f"{rest // 60}:{rest % 60:02}"
 
     async def press(self):
+        pause = self.settings["pressAgain"] == "pause"
+        if pause and self.key:  # as on the stopwatch: holding it puts a paused countdown back to the start
+            self.holding = self.start(self._zero())
         if self.running and not self.running.done():
             self.running.cancel()
             self.app.player.stop_all(300, owner=self.owner)
             left = (self.zero or 0) - time.monotonic()
-            if self.settings["pressAgain"] == "pause" and left > 0:
+            if pause and left > 0:
                 self.left = left
                 self.show(text=self.clock(int(left + 0.999)), note="Paused", on=None, progress=left / self.total)
             else:
@@ -229,6 +234,19 @@ class Timer(Action):
                 self._reset()
         else:
             self.running = self.start(self._run())
+
+    async def release(self):
+        if self.holding:
+            self.holding.cancel()
+            self.holding = None
+
+    async def _zero(self):
+        await asyncio.sleep(1)
+        if self.running and not self.running.done():
+            self.running.cancel()
+            self.app.player.stop_all(300, owner=self.owner)
+        self.left, self.zero = None, None
+        self._reset()
 
     def close(self):
         if self.running and not self.running.done():  # without the countdown nothing would end its sound

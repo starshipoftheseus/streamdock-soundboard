@@ -264,14 +264,14 @@ New keys get the icon `stop` and the colour `#D93025`. It can be a step in a lis
 
 #### `timer`: Timer
 
-Counts down on the key and can play a sound at zero. Press again to stop it, or to pause it.
+Counts down on the key and can play a sound at zero. Press again to stop it, or to pause it and go on.
 New keys get the icon `clock` and the colour `#E74C3C`. It can be a step in a list of steps.
 
 | Setting | Kind | Default | Notes |
 |---|---|---|---|
 | `minutes` | number | `5` | From 0 to 999. |
 | `seconds` | number | `0` | From 0 to 59. |
-| `pressAgain` | choice | `"reset"` | One of `"reset"`, `"pause"`. |
+| `pressAgain` | choice | `"reset"` | Paused: hold the key for a second to put it back to the start. One of `"reset"`, `"pause"`. |
 | `end` | sounds | `[]` |  |
 | `during` | sounds | `[]` | For example a ticking clock, or a recorded countdown. |
 | `zeroAt` | number | `0` | For a recorded countdown: the second in the recording where it says zero. The timer lines it up. 0 = just repeat the sound. From 0 to 86400 s. |

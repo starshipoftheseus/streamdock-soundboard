@@ -339,6 +339,35 @@ def test_at_zero_there_is_nothing_to_go_on_with_so_it_starts_over(vt):
     run(scenario, timer(during="tick.wav", pressAgain="pause"))
 
 
+def test_holding_a_paused_timer_puts_it_back_to_the_start(vt):
+    async def scenario(board):
+        await tap(board)
+        await vt.advance(4.05)
+        await tap(board)  # pause
+        assert look(board)["note"] == "Paused"
+        await board.press("1", True)  # and now hold it
+        await vt.advance(1.1)
+        assert "text" not in look(board) and "note" not in look(board) and not voices(board)
+        await board.press("1", False)
+        await tap(board)  # starts the whole ten seconds again, not the six that were left
+        await vt.advance(0)
+        assert look(board)["text"] == "0:10"
+
+    run(scenario, timer(10, during="long.wav", zeroAt=10, pressAgain="pause"))
+
+
+def test_a_short_press_does_not_put_a_running_timer_back(vt):
+    """The hold has to be cancelled by letting go, or every press would reset it a second later."""
+    async def scenario(board):
+        await tap(board)
+        await vt.advance(2.05)
+        assert look(board)["text"] == "0:08"
+        await vt.advance(1.1)  # a second after the press: still running
+        assert look(board)["text"] == "0:07" and look(board)["on"]
+
+    run(scenario, timer(10, pressAgain="pause"))
+
+
 @pytest.mark.parametrize("seconds, text", [(59, "0:59"), (90, "1:30"), (3600, "1:00:00"), (3725, "1:02:05")])
 def test_the_clock_on_the_key(seconds, text):
     assert sound.Timer.clock(seconds) == text
