@@ -1721,7 +1721,7 @@ function speakerInput(value, id, set) {
     const v = e.target.value;
     set(v === "some" ? [known[0] || "local"] : v);
   } },
-    [["default", `Default (${speakerLabel(lib.defaultSpeaker)})`], ["local", "This PC"], ["random", "A random speaker"],
+    [["default", `Default (${speakerLabel(lib.defaultSpeaker)})`], ["local", "This PC"], ["random", "A different speaker each time"],
      ["all", "All speakers"], ["some", "Chosen speakers..."]].map(([v, text]) => el("option", { value: v, selected: v === kind }, text)));
   const boxes = kind === "some" ? el("div", { class: "row wrap" }, names.map((n, i) => el("label", { class: "check" },
     el("input", { type: "checkbox", id: `${id}-${i}`, checked: picked.includes(n), onchange: (e) => {

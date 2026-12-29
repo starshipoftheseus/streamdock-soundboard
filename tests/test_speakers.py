@@ -314,6 +314,15 @@ def test_pick_random_takes_one_of_the_real_speakers(net, monkeypatch):
     run(scenario)
 
 
+def test_pick_random_never_takes_the_same_speaker_twice_in_a_row(net):
+    """So that a sound seems to move from room to room instead of staying put."""
+    async def scenario(player):
+        picked = [player.pick("random")[0] for _ in range(20)]
+        assert not any(a == b for a, b in zip(picked, picked[1:]))
+
+    run(scenario)
+
+
 def test_without_speakers_everything_goes_to_this_pc(net, sounds):
     async def scenario(player):
         assert player.pick("all") == player.pick("random") == player.pick("default") == ["local"]
