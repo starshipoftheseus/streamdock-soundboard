@@ -31,6 +31,8 @@ class Sound(Action):
         Field("mode", "choice", "How it plays", options=MODES),
         Field("speaker", "speaker", "Speaker"),
         Field("volume", "number", "Volume", 80, min=0, max=100, unit="%"),
+        Field("startAt", "number", "Start at", 0, min=0, max=86400, unit="s",
+              help="Skip the beginning: start this far into the sound. Repeating sounds come back to this point, not to the beginning"),
         Field("fade", "number", "Fade out", 0.3, min=0, max=30, unit="s", only={"mode": ["toggle", "loop", "hold"]}),
     ]
 
@@ -60,7 +62,7 @@ class Sound(Action):
         loops = mode in ("loop", "hold", "music")
         label = (self.key.base["label"] if self.key else "") or s["files"][0].rpartition("/")[2].rpartition(".")[0]
         job = player.job(self.owner, label, s["speaker"], loops, "music" if music else None)
-        await player.play(job, s["files"], loops, s["volume"], fade_ms=MUSIC_FADE_MS if music else 0)
+        await player.play(job, s["files"], loops, s["volume"], fade_ms=MUSIC_FADE_MS if music else 0, start_s=s["startAt"])
 
     def _stop(self):
         fade = MUSIC_FADE_MS if self.settings["mode"] in ("music", "track") else self.settings["fade"] * 1000
@@ -186,10 +188,12 @@ class Stopwatch(Action):
 
 class Timer(Action):
     id, name, category, icon, color = "timer", "Timer", "Sound", "clock", "#E74C3C"
-    description = "Counts down on the key and can play a sound at zero. Press again to stop and reset it."
+    description = "Counts down on the key and can play a sound at zero. Press again to stop it, or to pause it and go on."
     fields = [
         Field("minutes", "number", "Minutes", 5, min=0, max=999),
         Field("seconds", "number", "Seconds", 0, min=0, max=59),
+        Field("pressAgain", "choice", "Pressing it again", options=(("reset", "Stops it and puts it back"), ("pause", "Pauses it; the next press goes on")),
+              help="Paused: hold the key for a second to put it back to the start"),
         Field("end", "sounds", "Sound at zero"),
         Field("during", "sounds", "Sound while it runs", help="For example a ticking clock, or a recorded countdown"),
         Field("zeroAt", "number", "That sound reaches zero at", 0, min=0, max=86400, unit="s",
@@ -206,6 +210,8 @@ class Timer(Action):
     def __init__(self, *args):
         super().__init__(*args)
         self.total, self.running = round(self.settings["minutes"] * 60 + self.settings["seconds"]), None
+        self.zero, self.left = None, None  # when it reaches zero, and what was left of it when it was paused
+        self.holding = None
 
     @staticmethod
     def clock(seconds):
@@ -213,12 +219,34 @@ class Timer(Action):
         return f"{hours}:{rest // 60:02}:{rest % 60:02}" if hours else f"{rest // 60}:{rest % 60:02}"
 
     async def press(self):
+        pause = self.settings["pressAgain"] == "pause"
+        if pause and self.key:  # as on the stopwatch: holding it puts a paused countdown back to the start
+            self.holding = self.start(self._zero())
         if self.running and not self.running.done():
             self.running.cancel()
             self.app.player.stop_all(300, owner=self.owner)
-            self._reset()
+            left = (self.zero or 0) - time.monotonic()
+            if pause and left > 0:
+                self.left = left
+                self.show(text=self.clock(int(left + 0.999)), note="Paused", on=None, progress=left / self.total)
+            else:
+                self.left = None
+                self._reset()
         else:
             self.running = self.start(self._run())
+
+    async def release(self):
+        if self.holding:
+            self.holding.cancel()
+            self.holding = None
+
+    async def _zero(self):
+        await asyncio.sleep(1)
+        if self.running and not self.running.done():
+            self.running.cancel()
+            self.app.player.stop_all(300, owner=self.owner)
+        self.left, self.zero = None, None
+        self._reset()
 
     def close(self):
         if self.running and not self.running.done():  # without the countdown nothing would end its sound
@@ -229,17 +257,19 @@ class Timer(Action):
         return (self.key.base["label"] if self.key else "") or "Timer"
 
     def _reset(self):
-        self.show(text=None, on=None, progress=None)
+        self.show(text=None, note=None, on=None, progress=None)
 
     async def _run(self):
         s, player = self.settings, self.app.player
-        zero = time.monotonic() + self.total
+        total, self.left = self.left or self.total, None  # what is left of a paused one, or the whole time
+        self.zero = zero = time.monotonic() + total
         if s["during"]:
-            self.start(self._accompany(zero))
+            self.start(self._accompany(total))
         while (left := zero - time.monotonic()) > 0:
             whole = int(left + 0.999)
-            self.show(text=self.clock(whole), on=True, progress=left / self.total)
+            self.show(text=self.clock(whole), note=None, on=True, progress=left / self.total)
             await asyncio.sleep(max(left - (whole - 1), 0.01))
+        self.zero = None
         self.show(text="0:00", progress=0)
         if s["during"] and not s["zeroAt"]:
             player.stop_all(300, owner=self.owner)
@@ -250,13 +280,13 @@ class Timer(Action):
             await asyncio.sleep(0.5)
         self._reset()
 
-    async def _accompany(self, zero):
+    async def _accompany(self, total):
         s, player = self.settings, self.app.player
         job = player.job(self.owner, self._label(), s["speaker"], loop=not s["zeroAt"])
         if not s["zeroAt"]:
             await player.play(job, s["during"], loop=True, volume=s["volume"])
             return
-        early = s["zeroAt"] - self.total  # how much of the recording to skip
+        early = s["zeroAt"] - total  # how much of the recording to skip, so that it says zero at zero
         if early < 0:
             player.run(job, asyncio.sleep(-early))  # keeps the job alive, so stopping the timer also stops this
             await asyncio.sleep(-early)

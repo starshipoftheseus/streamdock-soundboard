@@ -261,6 +261,26 @@ def test_a_timer_needs_at_least_a_second(vt):
 
 
 # ---- timer ---------------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("mode, loops", [("shot", False), ("loop", True)])
+def test_start_at_skips_into_the_sound(mode, loops):
+    """A long track can start part-way, and a repeating one comes back to that point, not to the beginning."""
+    async def scenario(board):
+        await tap(board)
+        [voice] = board.player.speakers["Kitchen"].played
+        assert which(voice) == "long.wav" and voice.begin == 6 * RATE and voice.pos == voice.begin and voice.loop is loops
+
+    run(scenario, {"1": play(mode, "long.wav", startAt=6)})
+
+
+def test_start_at_past_the_end_lands_on_the_last_moment():
+    async def scenario(board):
+        await tap(board)
+        [voice] = board.player.speakers["Kitchen"].played
+        assert voice.begin == len(voice.samples) - 1  # not an error, and not the beginning
+
+    run(scenario, {"1": play("shot", "ding.wav", startAt=600)})
+
+
 def timer(seconds=3, **more):
     return {"1": key("timer", minutes=0, seconds=seconds, **more)}
 
@@ -281,6 +301,71 @@ def test_a_timer_counts_down_rings_and_resets(vt):
         assert "text" not in look(board) and "progress" not in look(board)
 
     run(scenario, timer(end="ding.wav"))
+
+
+def test_pausing_a_timer_keeps_the_clock_and_goes_on_from_there(vt):
+    """pressAgain=pause: the key holds what is left, and the next press counts on from it."""
+    async def scenario(board):
+        await tap(board)
+        await vt.advance(4.05)
+        assert look(board)["text"] == "0:06"
+        await tap(board)  # pause
+        assert look(board)["text"] == "0:06" and look(board)["note"] == "Paused" and not look(board)["on"]
+        assert not voices(board) and fades(board) == [300]
+        await vt.advance(30)  # nothing happens while it is paused
+        assert look(board)["text"] == "0:06" and not history(board)[1:]
+        await tap(board)  # go on
+        await vt.advance(0)
+        assert look(board)["text"] == "0:06" and "note" not in look(board) and look(board)["on"]
+        # the recording is lined up again, so that it still says zero at zero: 6 s left of a 10 s recording
+        assert board.player.speakers["Kitchen"].played[-1].begin == pytest.approx(4.05 * RATE, abs=2)
+        await vt.advance(6.05)
+        assert look(board)["text"] == "0:00"
+
+    run(scenario, timer(10, during="long.wav", zeroAt=10, pressAgain="pause"))
+
+
+def test_at_zero_there_is_nothing_to_go_on_with_so_it_starts_over(vt):
+    async def scenario(board):
+        await tap(board)
+        await vt.advance(3.05)
+        assert look(board)["text"] == "0:00"
+        await tap(board)  # while it is flashing at zero: this one stops it, and puts it back
+        assert "text" not in look(board) and "note" not in look(board)
+        await tap(board)
+        await vt.advance(0)
+        assert look(board)["text"] == "0:03"
+
+    run(scenario, timer(during="tick.wav", pressAgain="pause"))
+
+
+def test_holding_a_paused_timer_puts_it_back_to_the_start(vt):
+    async def scenario(board):
+        await tap(board)
+        await vt.advance(4.05)
+        await tap(board)  # pause
+        assert look(board)["note"] == "Paused"
+        await board.press("1", True)  # and now hold it
+        await vt.advance(1.1)
+        assert "text" not in look(board) and "note" not in look(board) and not voices(board)
+        await board.press("1", False)
+        await tap(board)  # starts the whole ten seconds again, not the six that were left
+        await vt.advance(0)
+        assert look(board)["text"] == "0:10"
+
+    run(scenario, timer(10, during="long.wav", zeroAt=10, pressAgain="pause"))
+
+
+def test_a_short_press_does_not_put_a_running_timer_back(vt):
+    """The hold has to be cancelled by letting go, or every press would reset it a second later."""
+    async def scenario(board):
+        await tap(board)
+        await vt.advance(2.05)
+        assert look(board)["text"] == "0:08"
+        await vt.advance(1.1)  # a second after the press: still running
+        assert look(board)["text"] == "0:07" and look(board)["on"]
+
+    run(scenario, timer(10, pressAgain="pause"))
 
 
 @pytest.mark.parametrize("seconds, text", [(59, "0:59"), (90, "1:30"), (3600, "1:00:00"), (3725, "1:02:05")])

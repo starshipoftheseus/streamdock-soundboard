@@ -211,6 +211,11 @@ def test_a_start_position_skips_into_the_sound():
     assert Voice(ramp, start_s=99).pos == 99  # past the end: the last frame, not an error
 
 
+def test_a_repeating_sound_comes_back_to_its_start_position():
+    ramp = np.repeat(np.arange(100, dtype=np.int16)[:, None], 2, axis=1)
+    assert list(render(Voice(ramp, loop=True, start_s=96 / RATE), 7)) == [96, 97, 98, 99, 96, 97, 98]
+
+
 def test_one_shots_that_wait_too_long_go_stale():
     once, loop, cut_off = Voice(clip(100)), Voice(clip(100), loop=True), Voice(clip(100))
     render(cut_off, 1)

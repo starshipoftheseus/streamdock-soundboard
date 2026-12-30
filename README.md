@@ -172,7 +172,7 @@ afterwards. [`config.example.json`](config.example.json) shows the file's struct
 | `deckOffMinutes` | `0` | Turn the deck's screens off after this many minutes without a key press (0 to 1440; 0 means never). |
 | `latencyMs` | `500` | AirPlay buffer in milliseconds (250 to 2000). Lower is faster; higher is more robust on weak Wi-Fi. |
 | `idleMinutes` | `15` | Release AirPlay speakers after this many minutes of silence so other devices can use them (0 to 1440; 0 keeps the connection open). |
-| `defaultSpeaker` | `"local"` | Speaker used when a key does not name one: a speaker's name, `"random"` or `"local"` (this PC). |
+| `defaultSpeaker` | `"local"` | Speaker used when a key does not name one: a speaker's name, `"random"` (a different one each time) or `"local"` (this PC). |
 | `localVolume` | `100` | Volume of this PC's output (0 to 100). |
 | `speakers` | `{}` | AirPlay speakers by name. Each may set `volume` (0 to 100, default 40), `mark` (one or two characters, or `up`, `down`, `left` or `right`, shown on keys that play there) and its own `latencyMs`. |
 

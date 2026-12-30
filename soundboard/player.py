@@ -30,6 +30,7 @@ class Player:
         self.addresses = AddressBook()
         self.speakers = {"local": LocalSpeaker(cfg["localVolume"])}
         self.jobs = {}
+        self._last_random = None  # so that "random" moves about instead of staying where it was
         self._voice_ids = itertools.count(1)
         self.configure(cfg)
 
@@ -67,7 +68,11 @@ class Player:
         if wanted == "all":
             return real or ["local"]
         if wanted == "random":
-            return [random.choice(real)] if real else ["local"]
+            if not real:
+                return ["local"]
+            # never the same speaker twice in a row: footsteps in the next room are heard, the same room twice are not
+            self._last_random = random.choice([n for n in real if n != self._last_random] or real)
+            return [self._last_random]
         names = []
         for name in wanted if isinstance(wanted, list) else [wanted]:
             names += self.pick(name) if name in ("default", "random", "all") else [name]

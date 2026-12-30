@@ -110,7 +110,7 @@ class Voice:
             filled += take
             self.pos += take
             if self.pos >= total:
-                self.pos = 0
+                self.pos = self.begin if self.loop else 0  # a repeating sound comes back to where it started
                 self.done = not self.loop
         if self.stopping and self.gain == self.target:
             self.done = True

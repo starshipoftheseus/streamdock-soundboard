@@ -86,7 +86,7 @@ def test_unknown_field_type_is_a_programmer_error():
 
 
 def test_unknown_setting_names_what_there_is(context):
-    with pytest.raises(UserError, match='unknown setting "volum".*files, mode, speaker, volume, fade'):
+    with pytest.raises(UserError, match='unknown setting "volum".*files, mode, speaker, volume, startAt, fade'):
         context.check({"action": "sound", "settings": {"files": "ding.wav", "volum": 3}})
 
 

@@ -138,7 +138,7 @@ and explains the problem when pressed. `soundboard check` lists every problem.
 | hotkey | Keys joined with `+`, such as `"ctrl+shift+m"` or `"win+d"`. |
 | path | A file, folder, program or web address. In JSON, write each `\` as `\\`, or use `/`. |
 | sounds | A list of files relative to the `sounds/` folder, such as `["demo/rain.wav"]` (a single file may also be written as a plain string). MP3, WAV, OGG or FLAC. Files outside `sounds/` are not allowed. |
-| speaker | `"default"`, `"local"` (this PC), `"random"`, `"all"`, a speaker's name, or a list of these. |
+| speaker | `"default"`, `"local"` (this PC), `"random"` (a different speaker each time, never the same one twice in a row), `"all"`, a speaker's name, or a list of these. |
 | page | The name of a page or folder, `"next"`, `"previous"` or `"back"`. |
 | folder | The name of a folder. |
 | layout | The name of a layout. |
@@ -189,8 +189,9 @@ hall, and footsteps that move from one room to the next. `at` is the number of s
 ]}}
 ```
 
-`"speaker"` can also be a list of speakers, or `"random"`. Speakers start within a fraction of a second of each other,
-but not exactly together: this is suited to rooms and directions, not to stereo.
+`"speaker"` can also be a list of speakers, or `"random"`, which picks a different speaker each time, never the same one
+twice in a row, so that something seems to move from room to room. Speakers start within a fraction of a second of each
+other, but not exactly together: this is suited to rooms and directions, not to stereo.
 
 ## All actions
 
@@ -249,6 +250,7 @@ New keys get the icon `speaker` and the colour `#E67E22`. It can be a step in a 
 | `mode` | choice | `"shot"` | One of `"shot"`, `"toggle"`, `"loop"`, `"hold"`, `"music"`, `"track"`. |
 | `speaker` | speaker | `"default"` |  |
 | `volume` | number | `80` | From 0 to 100 %. |
+| `startAt` | number | `0` | Skip the beginning: start this far into the sound. Repeating sounds come back to this point, not to the beginning. From 0 to 86400 s. |
 | `fade` | number | `0.3` | From 0 to 30 s. Only when `mode` is `"toggle"` or `"loop"` or `"hold"`. |
 
 #### `stop-sounds`: Stop all sounds
@@ -262,13 +264,14 @@ New keys get the icon `stop` and the colour `#D93025`. It can be a step in a lis
 
 #### `timer`: Timer
 
-Counts down on the key and can play a sound at zero. Press again to stop and reset it.
+Counts down on the key and can play a sound at zero. Press again to stop it, or to pause it and go on.
 New keys get the icon `clock` and the colour `#E74C3C`. It can be a step in a list of steps.
 
 | Setting | Kind | Default | Notes |
 |---|---|---|---|
 | `minutes` | number | `5` | From 0 to 999. |
 | `seconds` | number | `0` | From 0 to 59. |
+| `pressAgain` | choice | `"reset"` | Paused: hold the key for a second to put it back to the start. One of `"reset"`, `"pause"`. |
 | `end` | sounds | `[]` |  |
 | `during` | sounds | `[]` | For example a ticking clock, or a recorded countdown. |
 | `zeroAt` | number | `0` | For a recorded countdown: the second in the recording where it says zero. The timer lines it up. 0 = just repeat the sound. From 0 to 86400 s. |
