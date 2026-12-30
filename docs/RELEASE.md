@@ -1,13 +1,11 @@
-## New in 1.2.0
+## New in 1.3.0
 
-- **Playlists.** A key can start a playlist, album or song from Spotify, Apple Music or YouTube.
-- **Dice.** d20 with advantage, 3d6+2, 2d12 with Hope and Fear, pools that count successes, and keys to add or remove
-  dice.
-- **AI assistants.** **Settings** has a message to paste into your assistant, which can then find your speakers, add
-  your sounds and fill the keys with you.
-- **More actions.** Mouse; volume of the PC, microphone or one program; close a program; short, double and long press;
-  one after another; switch layout; stopwatch; weather; clocks of other cities; and macros that repeat.
-- **Appearance.** Animated GIFs as icons, and the position, size and colour of labels.
+- **Start part-way.** A sound key can begin a set number of seconds into a recording, such as the last minute of a spoken
+  countdown or one cue in a long score. A repeating sound comes back to that point, not to the beginning.
+- **Pausing timer.** A timer can pause on a second press and go on from there on the next, with a recorded countdown
+  lined up again. Hold the key for a second to put it back to the start.
+- **A random speaker that moves.** `"random"` now picks a different speaker each time, never the same one twice in a
+  row, so footsteps and other sounds seem to move from room to room.
 
 ## Downloads
 
